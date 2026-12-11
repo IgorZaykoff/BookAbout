@@ -1,3 +1,6 @@
+// Выделяет абзацы, заголовки и границы исходного текста. Эти смещения используются при разбивке,
+// цитировании и переходах читателя.
+
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;

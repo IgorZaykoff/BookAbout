@@ -1,3 +1,6 @@
+// Описывает словарь и данные графа персонажей, а также контракт адаптера модели. Бюджеты и извлечение
+// вынесены в интерфейс, используемый рабочими и тестовыми клиентами.
+
 using System.Text;
 using System.Text.Json;
 
@@ -95,7 +98,7 @@ public static partial class KinshipAnalysis
 
     public static string ChunkHash(IEnumerable<TextChunk> chunks) => ResultStore.Hash(JsonSerializer.Serialize(chunks.Select(c => new { c.Number, c.Start, c.End })));
     public static string Folder(string chunkFolder, KinshipDictionary dictionary, string provider, string model, string mode = "A") =>
-        Path.Combine(chunkFolder, "kinship", ResultStore.Hash($"{Version}|{dictionary.Hash}|{provider}|{model}|{mode}"));
+        Path.Combine(chunkFolder, "kinship", ResultStore.Hash($"{Version}|{dictionary.Hash}|{provider}|{model}|{mode}"+PromptCatalog.Revision(PromptRoute.LiteraryTools)));
 
     private static void SaveGraph(string folder, KinshipGraph graph)
     {

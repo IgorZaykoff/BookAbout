@@ -1,3 +1,6 @@
+// Строит индекс предложений и абзацев в координатах оригинала. Сохранённые границы используются всеми
+// переходами к исходному тексту.
+
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 

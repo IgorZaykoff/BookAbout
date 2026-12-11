@@ -1,3 +1,6 @@
+// Хранит свидетельства и адреса исходного текста. Публикация изменений выделена в отдельную операцию,
+// чтобы согласовать запись набора.
+
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;

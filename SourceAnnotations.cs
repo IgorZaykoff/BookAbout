@@ -1,3 +1,6 @@
+// Убирает из видимого текста только конечные служебные ссылки на известные ID. Обычный текст в скобках
+// и неизвестные обозначения сохраняются.
+
 using System.Text.RegularExpressions;
 
 namespace BookForm;
@@ -7,6 +10,8 @@ namespace BookForm;
 // Never remove prose, unknown references, quotations, or ordinary parentheticals.
 internal static class SourceAnnotations
 {
+    // Удаление кода источника ограничено концом строки и списком известных ссылок. Иные скобки могут быть
+    // частью авторского текста.
     internal static string Clean(string text,IEnumerable<string> sources)
     {
         var known=sources.Where(s=>s.Contains(':')&&!s.Any(char.IsWhiteSpace)).ToHashSet(StringComparer.Ordinal);

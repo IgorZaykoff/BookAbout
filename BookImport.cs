@@ -1,3 +1,6 @@
+// Проверяет структуру сохранённой книги до передачи в библиотеку. Обработку эпиграфа выполняет при
+// подготовке текста, чтобы последующие этапы работали с общими координатами.
+
 namespace BookForm;
 
 internal static class BookImport
@@ -25,6 +28,8 @@ internal static class BookImport
         return ResultStore.SaveBook(root,book);
     }
 
+    // Проверяет согласованность сохранённой структуры до показа формы. Это защищает диапазоны абзацев и
+    // переходы к исходнику при открытии старых записей.
     private static void ValidateLoadedBook(BookDocument book)
     {
         if(book.Path==null||book.Title==null||book.Author==null||book.Text==null||book.Notes==null)

@@ -1,3 +1,6 @@
+// Собирает связный текст из графа утверждений и вопросов. Представление для чтения сохраняет порядок и
+// материал, отнесённый к тезису.
+
 namespace BookForm;
 
 internal static class NonfictionGraphComposition

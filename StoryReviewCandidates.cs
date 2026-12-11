@@ -1,3 +1,6 @@
+// Ищет пары кандидатов для проверки тождества и отношений. Отобранные пары задают объём дальнейшей
+// смысловой работы.
+
 namespace BookForm;
 
 internal static class StoryReviewCandidates

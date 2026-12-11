@@ -1,3 +1,6 @@
+// Регистрирует начало и результаты попыток подготовки тезисов. Ошибки записи выделяются отдельно от
+// ошибок обработки материала.
+
 namespace BookForm;
 
 internal static class ThesisAttemptStorage
@@ -17,6 +20,8 @@ internal static class ThesisAttemptStorage
     internal static bool IsStorageError(Exception error) => error is IOException or UnauthorizedAccessException
         or InvalidDataException or System.Text.Json.JsonException or System.Xml.XmlException;
 
+    // Фиксирует результат попытки отдельно от выполнения модели. Если не удалась запись, причина должна
+    // отличаться от отказа самой генерации.
     internal static Task Record(string root, LibraryVariant attempt, LibraryStage writer, string state, string step,
         Func<ReaderPackage?>? buildPackage) => Task.Run(() =>
     {

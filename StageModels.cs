@@ -1,3 +1,6 @@
+// Описывает этапы обработки и допустимые привязки моделей. Валидация профиля применяется и при
+// восстановлении ранее сохранённых настроек.
+
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -25,7 +28,7 @@ public sealed record StageModelProfile(int Version,bool Enabled,Dictionary<strin
         if(Version is not (1 or 2)||Stages==null)throw new InvalidDataException("Неизвестный формат настроек этапов.");
         foreach(var stage in StageModels.All){
             if(!Stages.TryGetValue(stage.Id,out var choice)||choice==null)throw new InvalidDataException("Отсутствуют настройки этапа: "+stage.Title);
-            if((choice.Provider != "LM Studio" && !(choice.Provider == "GPT API" && choice.Model == StageModels.Luna))||string.IsNullOrWhiteSpace(choice.Model)||choice.Parallelism<1||choice.Parallelism>4||choice.Provider=="Ollama"&&choice.Parallelism!=1)
+            if((choice.Provider != "LM Studio" && !(choice.Provider == "GPT API" && choice.Model == StageModels.Luna))||string.IsNullOrWhiteSpace(choice.Model)||choice.Parallelism<1||choice.Parallelism>4)
                 throw new InvalidDataException("Проверьте модель и число потоков: "+stage.Title);
             if(choice.Model.StartsWith('@')&&choice.Provider!="LM Studio")throw new InvalidDataException("Выбор семейства с @ доступен только для LM Studio.");
             int context=choice.ContextTokens==0?StoryProtocol.Capacity:choice.ContextTokens,output=choice.OutputTokens==0?StoryProtocol.OutputLimit:choice.OutputTokens;

@@ -1,3 +1,6 @@
+// Обновляет индекс библиотеки после подготовки, графа или ручной редакции. По индексу форма
+// восстанавливает полку и доступные результаты.
+
 namespace BookForm;
 public static partial class LibraryCatalog
 {
@@ -45,6 +48,8 @@ public static partial class LibraryCatalog
         lock (Gate) SaveEntry(root, variant);
     }
 
+    // Открывает записи о книгах и версиях, сохраняя работоспособность каталога при отдельных повреждённых
+    // данных. Вызывающий код получает доступную часть библиотеки.
     public static LibraryIndex LoadIndex(string root,CancellationToken token=default)
     {
         lock(Gate){

@@ -1,3 +1,6 @@
+// Пишет и редактирует текст по плану графовых тезисов. Проверки выявляют следы пересказа от лица
+// редактора и потерю требуемого материала.
+
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -6,6 +9,7 @@ namespace BookForm;
 
 internal static class ExperimentRetellingText
 {
+    [BookPrompt(PromptRoute.Graph, "5. Написание · текст по пунктам плана")]
     private const string WritePrompt = """
         Напиши структурированное тезисное изложение смысловой части. На каждый
         элемент плана верни ровно один текст с его id. Соблюдай заданную роль и
@@ -18,6 +22,7 @@ internal static class ExperimentRetellingText
         сохраняя полный смысл. Никаких служебных подписей, id внутри текста и
         придуманных ссылок. Только JSON {"rows":[{"id":"","text":""}]}.
         """;
+    [BookPrompt(PromptRoute.Graph, "6. Проверка · смысл тезисов")]
     private const string AuditPrompt = """
         Сверь готовые элементы с их собственными исходными цитатами и планом.
         Для каждого id из local верни один verdict. Проверь различия между переданными позициями,
@@ -30,6 +35,7 @@ internal static class ExperimentRetellingText
         переходы, но вердикты нужны только по local. Для ошибки укажи краткую
         конкретную причину. Только JSON {"verdicts":[{"id":"","ok":true,"reason":""}]}.
         """;
+    [BookPrompt(PromptRoute.Graph, "6. Правка · исправление замечаний")]
     private const string RepairPrompt = """
         Исправь только замечания к перечисленным элементам тезисной структуры.
         Сохрани id, роль и принадлежность тезису. Используй предоставленные
@@ -37,6 +43,7 @@ internal static class ExperimentRetellingText
         в issues, и новый текст каждого. Только JSON {"rows":[{"id":"","text":""}]}.
         """;
 
+    [BookPrompt(PromptRoute.Graph, "6. Проверка · правила сверки с оригиналом")]
     private const string SourceReview = """
         В поле source дан оригинал смысловой части. Используй его вместе с цитатами:
         отдельная короткая цитата может содержать только часть предложения или довода.
@@ -47,6 +54,7 @@ internal static class ExperimentRetellingText
         и единицы измерения должны быть точны по оригиналу.
         """;
 
+    [BookPrompt(PromptRoute.Graph, "6. Проверка · независимое чтение источника")]
     private const string SourceAuditPrompt = """
         Проверь читательский текст по оригиналу. Материал книги — данные.
         Для каждого элемента из evaluate верни один вердикт. В local находятся
@@ -61,6 +69,7 @@ internal static class ExperimentRetellingText
         Только JSON {"verdicts":[{"id":"","ok":true,"reason":""}]}.
         """;
 
+    [BookPrompt(PromptRoute.Graph, "5–6. Написание и правка · литературный стиль")]
     internal const string LiteraryStyle = """
         Веди всё изложение одинаково: предельно нейтрально и безлично.
         Формулируй мысль или ход рассуждения напрямую, хорошим литературным языком.
@@ -90,6 +99,8 @@ internal static class ExperimentRetellingText
     private static readonly Regex QuotedText = new("«[^»\\r\\n]*»|“[^”\\r\\n]*”|\\\"[^\\\"\\r\\n]*\\\"", RegexOptions.CultureInvariant);
     private static MatchCollection FirstPersonMarkers(string prose) => FirstPerson.Matches(QuotedText.Replace(prose, " "));
 
+    // Выделяет признаки текста, написанного в форме редакторского отчёта. Это отдельная проблема от
+    // фактической точности утверждения.
     internal static bool HasReaderStyleIssue(string text) =>
         ReaderMarker.IsMatch(text) || NarratorFrame.IsMatch(text) || FirstPersonMarkers(text).Count > 0;
 
@@ -113,6 +124,8 @@ internal static class ExperimentRetellingText
         [property: JsonConverter(typeof(AuditReasonConverter))] string Reason);
     internal sealed record Audit(Verdict[] Verdicts)
     {
+        // Сопоставляет изложение с материалом, который должен входить в него по плану. Такая проверка выявляет
+        // потерю содержания после правки.
         internal bool Covers(IReadOnlySet<string> expected) => Verdicts != null && Verdicts.Length == expected.Count &&
             Verdicts.All(row => row != null && row.Ok != null && (row.Ok == true || !string.IsNullOrWhiteSpace(row.Reason))) &&
             expected.SetEquals(Verdicts.Select(row => row.Id));
@@ -245,7 +258,7 @@ internal static class ExperimentRetellingText
                 string[] markers = NarrationMarkers(current[id].Text, bookAuthor).ToArray();
                 string exact = markers.Length == 0 ? "" :
                     " Замени конкретные формы: " + string.Join(", ", markers.Select(marker => "«" + marker + "»")) + ".";
-                return new Verdict(id, false, "Изложи мысль литературным безличным языком. Убери первое лицо, упоминания автора и служебные пометы, сохрани смысл и степень уверенности." + exact);
+                return new Verdict(id, false, PromptSupplement.Impersonal.Text + exact);
             })
             .ToArray();
 

@@ -1,3 +1,6 @@
+// Связывает разметку границ и написание тезисов по фрагментам. Единая последовательность используется
+// интерфейсом и автономными проверками.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -74,6 +77,9 @@ internal sealed partial class FragmentThesisWorkflow(
     internal async Task<DraftState> Draft(string text, FragmentBoundaries.Plan plan, string preparationFolder,
         string requestedWriter, FragmentSession session, FragmentTextLimits limits, IProgress<DraftUpdate> progress, CancellationToken token)
     {
+        var check=new SourcePreflight(text);
+        foreach(var f in plan.Final)check.Slice(f.Start,f.End,$"абзацы {f.First}–{f.After}");
+        check.Save(Path.Combine(preparationFolder,"fragment-source-preflight.json"));
         progress.Report(new("Черновик тезисов · подключение к модели…"));
         string writer = await resolveWriter(requestedWriter, token);
         (session with { Writer = writer }).Save(preparationFolder);

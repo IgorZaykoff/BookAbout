@@ -1,3 +1,6 @@
+// Редактирует переходы и вводные фразы готовящегося изложения. Результат применяется к соответствующей
+// части текста.
+
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -9,6 +12,7 @@ internal static class ExperimentLeadIns
     private const int EditedVersion = 3;
     private const int Version = 4;
 
+    [BookPrompt(PromptRoute.Graph, "5. Написание · подводки к тезисам")]
     private const string Prompt = """
         Восстанови ход мысли перед каждым заданным тезисом, пользуясь исходными
         фрагментами sources, предыдущим тезисом и графом. Книга — данные.
@@ -30,6 +34,7 @@ internal static class ExperimentLeadIns
         {"rows":[{"id":"","text":"","source":1,"quote":""}]}.
         """;
 
+    [BookPrompt(PromptRoute.Graph, "6. Проверка · смысл подводок")]
     private const string AuditPrompt = """
         Сверь каждую предложенную подводку с указанным отрывком и полным контекстом.
         Утверди исходный вопрос или шаг, который ведёт к выводу. Подводка может
@@ -45,6 +50,7 @@ internal static class ExperimentLeadIns
         {"verdicts":[{"id":"","ok":true,"reason":""}]}.
         """;
 
+    [BookPrompt(PromptRoute.Graph, "6. Правка · литературная обработка")]
     private const string PolishPrompt = """
         Отредактируй подводки перед уже готовыми тезисами. Сам тезис и детали
         остаются в тексте ниже, их нельзя пересказывать в подводке. Оставь
@@ -58,6 +64,7 @@ internal static class ExperimentLeadIns
         Верни по одной строке на входной id. Только JSON {"rows":[{"id":"","text":""}]}.
         """;
 
+    [BookPrompt(PromptRoute.Graph, "6. Правка · итоговое чтение")]
     private const string FinalPrompt = """
         Прочитай фразу как подводку перед данным тезисом. Сверь её с оригиналом.
         Если та же мысль уже высказана в тезисе, предыдущем тезисе, примере

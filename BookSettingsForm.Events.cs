@@ -1,3 +1,6 @@
+// Открывает граф событий для выбранной книги, подготовки и модели. Смена выбора сбрасывает предыдущее
+// представление до публикации нового графа.
+
 using System.Net.Http;
 using System.Text.Json;
 namespace BookForm;
@@ -62,7 +65,8 @@ public partial class BookSettingsForm
             eventModelSource=source+" / "+model;
             var progress=new Progress<string>(s=>{if(!IsDisposed&&eventRunning)chunkStatus.Text=s;});
             var publish = PublishOnUi<EventGraph>(ShowEvents,latestOnly:true);
-            var graph=await Task.Run(() => EventAnalysis.Run(book,Chunking.LoadChunks(folder,book),folder,people,source,model,llm,progress,publish,chunkCancellation.Token,measuredProgress,buildUnderstandingForCompleted:true),chunkCancellation.Token);
+            string embedding=EmbeddingModel;
+            var graph=await Task.Run(() => EventAnalysis.Run(book,Chunking.LoadChunks(folder,book),folder,people,source,model,llm,progress,publish,chunkCancellation.Token,measuredProgress,buildUnderstandingForCompleted:true,embedding:embedding),chunkCancellation.Token);
             ShowEvents(graph);
             if(graph.Complete)await RestoreRetellingAsync();
             if(graph.Understanding is {Complete:true})eventView.OpenUnderstanding();

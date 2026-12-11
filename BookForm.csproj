@@ -1,3 +1,5 @@
+<!-- Сборка Windows совмещает WPF и WinForms. Исходники ридера компилируются собственным проектом, а рабочие данные книг исключены из неявного поиска исходных файлов. -->
+
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -7,6 +9,7 @@
     <ApplicationIcon Condition="Exists('Assets/book.ico')">Assets\book.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <DefaultItemExcludes>$(DefaultItemExcludes);work/**;data/**;app/**;artifacts/**;android/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.ML.Tokenizers" Version="2.0.1" />

@@ -1,3 +1,6 @@
+// Рисует граф отношений и обрабатывает выбор узлов и рёбер мышью. Масштабирование меняет экранные
+// координаты, сохраняя идентичность объектов.
+
 using System.Drawing.Drawing2D;
 using System.ComponentModel;
 
@@ -149,11 +152,6 @@ public sealed class RelationsGraphView : Control
                 if (d < best) { best = d; id = edge.Relation.Id; }
             }
         return id;
-    }
-    public PointF? RelationLabelCenter(string id)
-    {
-        var edge = edges.FirstOrDefault(e => e.Relation.Id == id);
-        return edge == null ? null : ScreenPoint(new(edge.Label.Left+edge.Label.Width/2,edge.Label.Top+edge.Label.Height/2));
     }
     public void ZoomBy(float factor) => ZoomAt(new(ClientSize.Width/2f,ClientSize.Height/2f),factor);
     private void ZoomAt(PointF screen,float factor)

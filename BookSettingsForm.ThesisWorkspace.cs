@@ -1,3 +1,6 @@
+// Управляет сочетанием способа и скорости формирования тезисов. У каждого маршрута своя схема моделей,
+// а у выбранного этапа — собственные входные материалы.
+
 using System.Text.Json;
 using System.Net.Http;
 using BookForm.Providers;
@@ -63,10 +66,14 @@ public partial class BookSettingsForm
     private ThesisMethod CurrentThesisMethod => (ThesisMethod)Math.Max(0, thesisMethod.SelectedIndex);
     private ThesisModelChoice CurrentThesisModel => thesisChoices[(int)CurrentThesisMethod];
     private bool ThesisWorkspaceBusy => ThesisStageBusy();
+    // При пакетном запуске дочерний этап может иметь тот же токен, что и владелец операции. Собственный
+    // запуск не должен блокировать сам себя.
     private bool ThesisStageBusy(CancellationToken batch = default) => savingThesisAttempt || seamRun != null || experimentRun != null || thesisProbeRun != null ||
         thesisBatchRun != null && thesisBatchRun.Token != batch;
     private event Action? ThesisSelectionChanged;
 
+    // Обработчики селекторов меняют одновременно способ, скорость и набор разрешённых команд.
+    // Восстановление настроек учитывает, был ли выбор скорости подтверждён для этого метода.
     private void InitializeThesisWorkspace()
     {
         string preferences = Path.Combine(ResultStore.DefaultRoot, "thesis-workspace.json");
@@ -105,11 +112,34 @@ public partial class BookSettingsForm
             selectors.Controls.AddRange([thesisProbe,thesisKey]);
         }
         selectors.Controls.Add(thesisProcess);
+        selectors.Controls.Add(nonfictionArchive);
         var body = new Panel { Dock = DockStyle.Fill };
         body.Controls.AddRange([classicThesisPanel, graphThesisPanel, digestStatus]);
         shell.Controls.Add(selectors, 0, 0);
         var notes=new FlowLayoutPanel { Dock=DockStyle.Fill,AutoSize=true,FlowDirection=FlowDirection.TopDown,WrapContents=false };
         notes.Controls.AddRange([thesisModelSummary,thesisConnection]);
+        // Архив использует существующие селекторы и обработчики Stop&Show. Они должны иметь видимого родителя на вкладке научпопа.
+        var archiveTools = new FlowLayoutPanel { AutoSize = true, WrapContents = true, Visible = false };
+        archiveTools.Controls.AddRange([nonfictionEditor, nonfictionDollars, nonfictionLimit, nonfictionWorkStages,
+            nonfictionStopShow, nonfictionContinue]);
+        notes.Controls.Add(archiveTools);
+        nonfictionArchive.Click += (_, _) =>
+        {
+            if (LoadedBook == null) return;
+            bool open = !archiveTools.Visible;
+            retellingMode.SelectedItem = open
+                ? retellingMode.Items.OfType<RetellingOption>().First(item => item.Id == Nonfiction.Mode)
+                : fictionMode.SelectedItem;
+            archiveTools.Visible = open;
+            nonfictionArchive.Text = open ? "Скрыть сохранённые этапы" : "Сохранённые этапы";
+        };
+        mainTabs.SelectedIndexChanged += (_, _) =>
+        {
+            if (mainTabs.SelectedTab == boundaryPage || nonfictionWorkRunning) return;
+            archiveTools.Visible = false;
+            nonfictionArchive.Text = "Сохранённые этапы";
+            if (RetellingMode == Nonfiction.Mode) retellingMode.SelectedItem = fictionMode.SelectedItem;
+        };
         shell.Controls.Add(notes, 0, 1);
         shell.Controls.Add(body, 0, 2);
         boundaryPage.Controls.Add(shell);
@@ -278,6 +308,8 @@ public partial class BookSettingsForm
         }
     }
 
+    // Состояние запуска учитывает текущий выбор метода и занятость стадии. Переключение вкладки само по
+    // себе не означает готовность материалов.
     private void UpdateThesisProcessButton()
     {
         bool running = thesisBatchRun != null;
@@ -319,7 +351,7 @@ public partial class BookSettingsForm
             else if(digest)
             {
                 var options=new GraphThesisWorkflow.Options(ResultStore.DefaultRoot,book,preparationText.Text,
-                    preparationShare.Value,(int)fragmentSize.Value,"",UseWorkProfiles?WorkModelSelection.Small:CurrentThesisModel.Key,false,100)
+                    preparationShare.Value,(int)fragmentSize.Value,EmbeddingModel,UseWorkProfiles?WorkModelSelection.Small:CurrentThesisModel.Key,false,100)
                     {ProfileKey=UseWorkProfiles?WorkSelection(ThesisWorkRoute).Identity(ThesisWorkRoute):""};
                 var open=CaptureThesisModel(options.Model);
                 var flow=FastGraphTheses.ForFragments(options,ResolveThesisWriter,(writer,output)=>open(writer,output,3));
@@ -418,6 +450,8 @@ public partial class BookSettingsForm
         if (!IsDisposed) thesisConnection.Text = status;
     }
 
+    // Разрешает назначение модели в идентичность конкретного исполнителя. Это происходит в контексте
+    // выбранного метода тезисов.
     private static async Task<string> ResolveThesisWriter(string writer, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(writer)) throw new InvalidOperationException("Выберите модель для тезисов.");
@@ -500,6 +534,8 @@ public partial class BookSettingsForm
         finally { key.Clear(); }
     }
 
+    // Открывает оригинал на месте, связанном с тезисом. Адрес берётся из того же документа, из которого
+    // были подготовлены рабочие фрагменты.
     private void OpenThesisSource(int start, int end)
     {
         if (ThesisWorkspaceBusy) return;

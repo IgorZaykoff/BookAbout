@@ -1,3 +1,6 @@
+// Применяет извлечённые изменения к графу персонажей. Общая точка обновления сохраняет согласованность
+// участников, ссылок и упоминаний.
+
 using System.Text.Json;
 using System.Text.RegularExpressions;
 namespace BookForm;

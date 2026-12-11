@@ -1,3 +1,6 @@
+// Готовит контекст из последовательных частей книги. Группировка материала ограничивает объём одного
+// обращения к модели.
+
 namespace BookForm;
 
 // The receiving stage owns packing. Payloads and child edges are immutable;

@@ -1,3 +1,6 @@
+// Определяет профили моделей для каждого маршрута и ограничение обращений Luna. Подпись выбора
+// учитывает назначения, влияющие на совместимость сохранённой работы.
+
 using System.Collections.Concurrent;
 using System.Net.Http;
 using System.Text.Json;
@@ -74,6 +77,15 @@ internal sealed record WorkModelSelection(WorkModelProfile Profile, int PaidLimi
 
     internal static WorkModelSelection Default(BookWorkRoute route) =>
         new(WorkModelProfile.Economy, route == BookWorkRoute.FullFragments ? 2000 : 800);
+
+    internal static string? Family(string id,ModelOption[] catalogue)
+    {
+        var architecture=catalogue.FirstOrDefault(m=>m.Id.Equals(id,StringComparison.OrdinalIgnoreCase))?.Architecture;
+        if(!string.IsNullOrWhiteSpace(architecture))return architecture.ToLowerInvariant();
+        if(id.Contains("gemma-4",StringComparison.OrdinalIgnoreCase)||id.StartsWith("@gemma4",StringComparison.OrdinalIgnoreCase))return "gemma4";
+        if(id.Equals(Luna,StringComparison.OrdinalIgnoreCase))return "Luna";
+        return null;
+    }
 
     private static string StageFor(BookWorkRoute route, string operation) => route switch
     {
@@ -156,6 +168,7 @@ internal sealed class WorkModelRun(BookWorkRoute route, WorkModelSelection selec
             progress,token,operation is "scene-review" or "scene-actors" or "fast-graph-review" or "thesis-fragment-review" ||
                 operation.StartsWith("theses-audit-",StringComparison.Ordinal),
             null,false,schema:schema,sendAttempts:1,reserveSend:()=>Reserve(token));
+            ModelAttribution.Confirm(reply.ReportedModel ?? StageModels.Luna);
             return reply.Text;
         }
         finally { cloudSlots.Release(); }
@@ -204,7 +217,7 @@ internal sealed class WorkModelRun(BookWorkRoute route, WorkModelSelection selec
         AppLog.Write("work.model.selected",new {Route=selectedRoute.ToString(),selectedProfile.Profile,operation,model});
         if(model!=WorkModelSelection.Luna) return await askLocal(system,input,schema,token);
         var wrapped = new { type="object", properties=new { rows=schema }, required=new[]{"rows"}, additionalProperties=false };
-        string answer=await Cloud(operation,system+" Верни объект JSON с массивом rows.",input,6000,folder,wrapped,token);
+        string answer=await Cloud(operation,system+PromptSupplement.ResponseRows.Text,input,6000,folder,wrapped,token);
         using var document=JsonDocument.Parse(answer);
         return document.RootElement.GetProperty("rows").GetRawText();
     }

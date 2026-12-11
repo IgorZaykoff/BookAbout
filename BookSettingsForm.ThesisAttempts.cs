@@ -1,3 +1,6 @@
+// Регистрирует отдельные попытки формирования тезисов. Каждая ручная стадия сохраняет контекст выбора,
+// нужный для повторного просмотра.
+
 namespace BookForm;
 
 public partial class BookSettingsForm
@@ -34,6 +37,8 @@ public partial class BookSettingsForm
         Func<ReaderPackage?>? buildPackage) =>
         ThesisAttemptStorage.Record(ResultStore.DefaultRoot, attempt, AttemptWriter(method), state, step, buildPackage);
 
+    // Ручной запуск также регистрируется как попытка. Это позволяет вновь открыть результат именно того
+    // шага, который пользователь выполнил отдельно.
     private async Task RunManualThesisStage(int stage, string step, Func<Task<bool>> execute,
         Func<string> details, int? illustrations = null, Func<Func<ReaderPackage?>?>? capturePackage = null)
     {

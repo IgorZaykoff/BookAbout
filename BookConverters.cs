@@ -1,3 +1,6 @@
+// Приводит входные форматы к представлению, которое читает BookReader. При экспорте сохраняет адреса
+// цитат для перехода из переработки к оригиналу.
+
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;

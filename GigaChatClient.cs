@@ -1,3 +1,6 @@
+// Содержит клиент исторического подключения GigaChat. Каталог имеет собственную авторизацию, а на
+// входе в генерацию действует общее правило разрешённых облачных моделей.
+
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -22,6 +25,7 @@ internal sealed class GigaChatClient(HttpClient http, string authorizationKey)
         string? folder, CancellationToken token)
     {
         StageModels.RequireCloudLuna(ProviderName, model);
+        system = PromptCatalog.Render(system);
         string canonicalSystem = system.ReplaceLineEndings("\n");
         string? cached = folder == null ? null : CachePath(folder, canonicalSystem);
         string? previousCache = folder == null || canonicalSystem == system ? null : CachePath(folder, system);

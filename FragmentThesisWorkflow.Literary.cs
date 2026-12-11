@@ -1,3 +1,6 @@
+// Готовит фрагмент к литературной редактуре и собирает его для чтения. При восстановлении учитывает
+// расположение ответов в старых версиях.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -123,11 +126,7 @@ internal sealed partial class FragmentThesisWorkflow
                             {
                                 if (raw != null)
                                 {
-                                    prompt = basePrompt + "\nИсправь замечания из feedback в rejectedAnswer. " +
-                                        "Сверяйся только с принятыми блоками, сохраняй их id и полный смысл. " +
-                                        "Начни с принятых блоков. Редактируй выборочно: удачные формулировки можно оставить дословно. " +
-                                        "Если новый текст блока утратил смысл или разросся без пользы, верни принятую формулировку. " +
-                                        "Верни полный исправленный JSON.";
+                                    prompt = basePrompt + PromptSupplement.LiteraryRevision.Text;
                                     string feedback = string.Join(" ", new[] { reason, editorialFeedback }
                                         .Where(value => !string.IsNullOrWhiteSpace(value)).Distinct());
                                     if (reply is { Blocks: not null })
@@ -238,6 +237,8 @@ internal sealed partial class FragmentThesisWorkflow
             saved.TryGetProperty("Answer", out var answer) && answer.ValueKind == JsonValueKind.String ? answer.GetString() : null;
     }
 
+    // Ищет редакторскую работу по текущим и прежним путям. Совместимость расположения файлов позволяет
+    // открыть старую книгу после обновления программы.
     private static NonfictionLiteraryPass.Reply? RestoreWorkspaceLiterary(string path, NonfictionPassage passage,
         IReadOnlyDictionary<string,NonfictionSource> sources, IReadOnlyDictionary<string,string> notes,
         FragmentDrafts.Size original, FragmentTextLimits limits)

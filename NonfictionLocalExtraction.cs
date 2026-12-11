@@ -1,3 +1,6 @@
+// Извлекает материал для карточек из исходных абзацев. Разметка различает основной текст, табличные
+// строки и дополняющие фрагменты.
+
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
@@ -277,6 +280,8 @@ internal static partial class NonfictionLocalExtraction
         }
     }
 
+    // Определяет, принадлежат ли соседние элементы одной табличной строке. Разделение показателя и его
+    // значения исказило бы извлечённый тезис.
     private static bool SameTableRow(Match previous, Match next) =>
         next.Success && previous.Groups["row"].Value == next.Groups["row"].Value &&
         previous.Groups["description"].Value == next.Groups["description"].Value &&
@@ -323,6 +328,8 @@ internal static partial class NonfictionLocalExtraction
         Conclusion.IsMatch(text) ? "conclusion" : Definition.IsMatch(text) ? "definition" :
         Explanation.IsMatch(text) ? "explanation" : "observation";
 
+    // Определяет позицию высказывания. Предположение, возражение и авторское утверждение имеют разные роли
+    // при дальнейшем изложении.
     private static string Stance(string text) =>
         Refuted.IsMatch(text) ? "rejected" : Reported.IsMatch(text) || text.StartsWith('«') ? "reported" :
         IsQuestion(text) || Uncertain.IsMatch(text) ? "uncertain" : Hypothesis.IsMatch(text) ? "hypothetical" : "author";

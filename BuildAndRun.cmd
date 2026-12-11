@@ -1,4 +1,6 @@
 @echo off
+rem Build the desktop executable relative to this checkout. The launcher also calls this in build-only mode.
+
 setlocal
 cd /d "%~dp0"
 where dotnet >nul 2>nul

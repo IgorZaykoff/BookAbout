@@ -1,3 +1,6 @@
+// Подготавливает запрос к облачной модели, сохраняет ответ и связывает расход с запуском. Перед
+// выбором кэша и отправкой проверяется разрешённая модель.
+
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -27,18 +30,11 @@ public sealed partial class CloudModelClient:IDisposable
     {
         if (provider != "openai") throw new InvalidOperationException("Из облачных моделей разрешена только Luna.");
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromSeconds(25));
-        var url=provider=="openai"?"https://api.openai.com/v1/models":"https://ollama.com/api/tags";
-        using var json=await Send(provider,HttpMethod.Get,url,null,timeout.Token);
-        if(provider=="openai")return json.RootElement.GetProperty("data").EnumerateArray()
+        using var json=await Send(provider,HttpMethod.Get,"https://api.openai.com/v1/models",null,timeout.Token);
+        return json.RootElement.GetProperty("data").EnumerateArray()
             .Select(m=>m.GetProperty("id").GetString()!).Where(id => id == StageModels.Luna).Order(StringComparer.Ordinal)
             .Select(OpenAiModel).ToArray();
-        return json.RootElement.GetProperty("models").EnumerateArray()
-            .Where(m=>m.TryGetProperty("capabilities",out var caps)&&caps.EnumerateArray().Any(c=>c.GetString()=="completion"))
-            .Select(m=>m.GetProperty("name").GetString()!).Distinct().Order(StringComparer.Ordinal)
-            .Select(id=>new ModelInfo("ollama/"+id,id,id,null,1,false,"ollama")).ToArray();
     }
-    internal static bool IsTextGpt(string id)=>Regex.IsMatch(id,@"^gpt-(4\.1|4o|5|6)([.\-]|$)")&&
-        !new[]{"audio","realtime","transcribe","tts","image","search","instruct","codex","pro","deep-research"}.Any(id.Contains);
     static int? OpenAiContext(string id)=>id.StartsWith("gpt-4.1",StringComparison.Ordinal)?1047576:
         id.StartsWith("gpt-4o",StringComparison.Ordinal)?128000:null;
     internal static ModelInfo OpenAiModel(string id) => new("openai/" + id, id, id, OpenAiContext(id), 4, false, "openai");
@@ -46,7 +42,6 @@ public sealed partial class CloudModelClient:IDisposable
     {
         var provider=key.Split('/')[0];
         var model=(await Models(provider,token)).FirstOrDefault(m=>m.Key==key)??throw new InvalidOperationException("Модель отсутствует в каталоге: "+key);
-        if (provider == "ollama") return await PrepareOllamaCloud(model, progress, token);
         progress?.Report(new("model-ready", "OpenAI API: " + model.Name + ". Запросы оплачиваются по тарифу API."));
         return model;
     }
@@ -84,11 +79,21 @@ public sealed partial class CloudModelClient:IDisposable
     }
 
     internal static string LocalCloudName(string name)=>name.EndsWith("-cloud",StringComparison.Ordinal)||name.EndsWith(":cloud",StringComparison.Ordinal)?name:name.Contains(':')?name+"-cloud":name+":cloud";
+    // Имя в каталоге и ID модели, передаваемый провайдеру, проходят проверку до сети. Повторное чтение
+    // кэша и фактическая отправка отражаются в учёте по-разному.
     public async Task<ModelReply> Complete(ModelInfo model,string system,string user,int output,string stage,string root,
         IProgress<ProgressInfo>? progress,CancellationToken token,bool reasoning,Func<bool>? canStart,bool allowPartialOutput,object? schema=null,string? legacySystem=null,string? legacyUser=null,int sendAttempts=MaxSendAttempts,Action? reserveSend=null)
     {
         StageModels.RequireCloudLuna(model.Provider, model.Name);
-        StageModels.RequireCloudLuna(model.Provider, model.InstanceId ?? "");
+        // У записи из сохранённого каталога может отсутствовать отдельный ID экземпляра.
+        // Проверяем именно тот ID, который уйдёт в запросе, включая явную подмену.
+        model = model with { InstanceId = model.InstanceId ?? model.Name };
+        StageModels.RequireCloudLuna(model.Provider, model.InstanceId);
+        bool overview = system is QuickAbout.Prompt or QuickAbout.SupplementPrompt;
+        string effective = PromptCatalog.Render(system);
+        if (effective != system) { legacySystem = null; legacyUser = null; }
+        else if (legacySystem != null) legacySystem = PromptCatalog.Render(legacySystem);
+        system = effective;
         // Remember recovery for this exact request across restarts. Never spend the same
         // budget on a known thinking-only failure again. Transport recovery has its own budget.
         string recovery=Path.Combine(Path.GetDirectoryName(root)!,"cloud-recovery",
@@ -97,18 +102,18 @@ public sealed partial class CloudModelClient:IDisposable
             (!thinkingValues.TryGetValue(model.Key,out var values)||values.Any(v=>v.ValueKind==JsonValueKind.False||v.ValueKind==JsonValueKind.String&&v.GetString()=="low"));
         string legacyRecovery=Path.Combine(Path.GetDirectoryName(root)!,"cloud-recovery",Store.Hash(Store.Serialize(new{model,system=legacySystem??system,user=legacyUser??user,output}))+".json");
         if(canReduce&&(File.Exists(recovery)||File.Exists(legacyRecovery)))reasoning=false;
-        try{return await CompleteAttempt(model,system,user,output,stage,root,progress,token,reasoning,canStart,allowPartialOutput,schema,legacySystem,legacyUser,sendAttempts,reserveSend);}
+        try{return await CompleteAttempt(model,system,user,output,stage,root,progress,token,reasoning,canStart,allowPartialOutput,schema,legacySystem,legacyUser,sendAttempts,reserveSend,overview);}
         catch(IncompleteResponseException ex)when(canReduce&&reasoning&&ex.Reason=="reasoning_length")
         {
             token.ThrowIfCancellationRequested();
             Store.Write(recovery,new{stage,Reason=ex.Reason,Reasoning=false,Time=DateTimeOffset.UtcNow});
             AppLog.Write("cloud.reasoning.recovery",new{model.Provider,model.Name,stage,OutputLimit=output,Recovery=recovery});
             progress?.Report(new(stage,"Лимит потрачен на рассуждение без ответа. Повторяю один раз с уменьшенным рассуждением."));
-            return await CompleteAttempt(model,system,user,output,stage,root,progress,token,false,canStart,allowPartialOutput,schema,legacySystem,legacyUser,sendAttempts,reserveSend);
+            return await CompleteAttempt(model,system,user,output,stage,root,progress,token,false,canStart,allowPartialOutput,schema,legacySystem,legacyUser,sendAttempts,reserveSend,overview);
         }
     }
     async Task<ModelReply> CompleteAttempt(ModelInfo model,string system,string user,int output,string stage,string root,
-        IProgress<ProgressInfo>? progress,CancellationToken token,bool reasoning,Func<bool>? canStart,bool allowPartialOutput,object? schema=null,string? legacySystem=null,string? legacyUser=null,int sendAttempts=MaxSendAttempts,Action? reserveSend=null)
+        IProgress<ProgressInfo>? progress,CancellationToken token,bool reasoning,Func<bool>? canStart,bool allowPartialOutput,object? schema,string? legacySystem,string? legacyUser,int sendAttempts,Action? reserveSend,bool overview)
     {
         var ollama=model.Provider=="ollama";
         var messages=new[]{new{role="system",content=system},new{role="user",content=user}};
@@ -139,7 +144,7 @@ public sealed partial class CloudModelClient:IDisposable
             {
                 if (!model.Name.Contains("chat-latest", StringComparison.Ordinal))
                 {
-                    bool quickLuna = model.Name == StageModels.Luna && (system is QuickAbout.Prompt or QuickAbout.SupplementPrompt);
+                    bool quickLuna = model.Name == StageModels.Luna && overview;
                     payload["reasoning_effort"] = quickLuna ? "none" : reasoning ? "medium" : "low";
                 }
             }
@@ -181,7 +186,7 @@ public sealed partial class CloudModelClient:IDisposable
             using var bookCharge = ollama || string.IsNullOrWhiteSpace(apiKey) ? null : BookLunaAccounting.Start(model.Name);
             using var fictionCharge = ollama || string.IsNullOrWhiteSpace(apiKey) ? null : BookLunaAccounting.StartFiction(model.Name);
             int? estimatedInput = null;
-            if (progress != null && model.Name == StageModels.Luna && (system is QuickAbout.Prompt or QuickAbout.SupplementPrompt))
+            if (progress != null && model.Name == StageModels.Luna && overview)
             {
                 estimatedInput = GptTokenCounter.Count(system + "\n" + Store.Serialize(payload["response_format"]), user);
                 progress.Report(new(stage, "", running)
@@ -233,7 +238,8 @@ public sealed partial class CloudModelClient:IDisposable
                 if(finish is not ("stop" or "length"))throw new InvalidDataException("OpenAI остановил ответ: "+finish);
                 if(message.TryGetProperty("refusal",out var refusal)&&refusal.ValueKind==JsonValueKind.String)throw new InvalidDataException("OpenAI отказался выполнить запрос: "+refusal.GetString());
                 var reasoningTokens=usage.TryGetProperty("completion_tokens_details",out var details)?Number(details,"reasoning_tokens"):0;
-                reply=new(message.GetProperty("content").GetString()??"",promptTokens,outputTokens,reasoningTokens,finish=="length"){CachedInputTokens=cachedTokens};
+                reply=new(message.GetProperty("content").GetString()??"",promptTokens,outputTokens,reasoningTokens,finish=="length"){
+                    CachedInputTokens=cachedTokens,ReportedModel=data.TryGetProperty("model",out var served) && served.ValueKind==JsonValueKind.String ? served.GetString() : model.Name};
             }
             Store.Write(path+".usage.json",new{stage,provider=model.Provider,reply.InputTokens,reply.OutputTokens,reply.ReasoningTokens,reply.CachedInputTokens,reply.Truncated,ElapsedMs=timer.ElapsedMilliseconds});
             AppLog.Write("model.request.completed",new{stage,RequestId=Path.GetFileName(path),CacheHit=false,ElapsedMs=timer.ElapsedMilliseconds,reply.InputTokens,reply.OutputTokens,reply.CachedInputTokens,reply.ReasoningTokens});
@@ -287,6 +293,7 @@ public sealed partial class CloudModelClient:IDisposable
         using var events=new StreamWriter(streamPath,false,new UTF8Encoding(false));
         var content=new StringBuilder();var refusal=new StringBuilder();string? finish=null;JsonElement? usage=null;string? serviceTier=null;
         var completed=false;var last=DateTime.UtcNow;
+        string? servedModel = null;
         long lastMeter = System.Diagnostics.Stopwatch.GetTimestamp();
         var inspection=new char[2048];
         using var idle=CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -299,6 +306,8 @@ public sealed partial class CloudModelClient:IDisposable
             if(!line.StartsWith("data:",StringComparison.Ordinal))continue;
             var raw=line[5..].Trim();if(raw=="[DONE]"){completed=true;break;}if(raw.Length==0)continue;
             using var packet=JsonDocument.Parse(raw);var data=packet.RootElement;
+            if (servedModel == null && data.TryGetProperty("model",out var served) && served.ValueKind == JsonValueKind.String)
+                servedModel = served.GetString();
             if(data.TryGetProperty("error",out var error))
                 ThrowError("openai",400,error.GetRawText(),response.RequestMessage?.RequestUri?.AbsoluteUri ?? "");
             if(data.TryGetProperty("service_tier",out var st)&&st.ValueKind==JsonValueKind.String)serviceTier=st.GetString();
@@ -350,7 +359,7 @@ public sealed partial class CloudModelClient:IDisposable
         decimal? price = finalUsage.TryGetProperty("prompt_tokens",out _) && finalUsage.TryGetProperty("completion_tokens",out _) ?
             RetellingAccounting.Price(payload["model"]?.ToString() ?? "",inputCount,cachedCount,outputCount,serviceTier ?? "default",out _,out _,out _) : null;
         receipt?.Complete(finish,finalUsage,usd:price);
-        return JsonDocument.Parse(Store.Serialize(new{model=payload["model"],service_tier=serviceTier,choices=new[]{new{index=0,finish_reason=finish,message=new{role="assistant",content=content.ToString(),refusal=refusal.Length>0?refusal.ToString():null}}},usage=usage.Value}));
+        return JsonDocument.Parse(Store.Serialize(new{model=servedModel ?? payload["model"]?.ToString(),service_tier=serviceTier,choices=new[]{new{index=0,finish_reason=finish,message=new{role="assistant",content=content.ToString(),refusal=refusal.Length>0?refusal.ToString():null}}},usage=usage.Value}));
     }
     void ThrowError(string provider,int status,string text,string url)
     {

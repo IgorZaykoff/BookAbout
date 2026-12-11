@@ -1,3 +1,6 @@
+// Готовит локальный эмбеддер и вычисляет векторы пакетами. Восстановление проверяет уже загруженный
+// экземпляр перед очередной загрузкой.
+
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -38,6 +41,8 @@ public sealed class EmbeddingSession : IWindowEmbeddings, IAsyncDisposable
         journalPath = Path.Combine(root, "lmstudio-memory.json");
     }
 
+    // Проверяет доступность текущего экземпляра и только затем восстанавливает сеанс. Двойная загрузка на
+    // ограниченной видеопамяти могла бы сорвать продолжение книги.
     public async Task RecoverAsync()
     {
         if (!File.Exists(journalPath)) return;

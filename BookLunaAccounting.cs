@@ -1,3 +1,6 @@
+// Связывает обращения Luna с книгой и текущим запуском. При открытии книги восстанавливает накопленные
+// расходы, включая операции прежних сеансов.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -38,6 +41,8 @@ internal sealed class BookLunaAccounting : IDisposable
 
     internal static Attempt? StartFiction(string model) => Fiction.Value is { } scope ? new Attempt(scope, model) : null;
 
+    // Восстанавливает накопленный расход по уже записанным обращениям. Новая операция должна пополнить
+    // историю книги с сохранением прежней суммы.
     internal static LunaSpend? RestoreBook(string bookFolder, bool fiction = false)
     {
         string folder = Path.Combine(bookFolder, fiction ? "fiction-api-cost" : "luna-cost");

@@ -1,3 +1,6 @@
+// Выбирает модель и параметры для текущего этапа. При смене стадии учитывает лимиты и настройки
+// конкретного провайдера.
+
 using System.Collections.Concurrent;
 using System.Net.Http.Json;
 
@@ -18,13 +21,7 @@ public sealed class StageModelRouter:IKinshipModel,IDisposable,IAsyncDisposable
     private readonly record struct ModelRoute(string Stage, StageModelChoice Choice, IKinshipModel Model);
     public string Identity=>"stages/"+profile.Signature("retelling");
     public int Parallelism=>profile.Stages.Values.Max(Workers);
-    internal int ParallelismFor(string stage)=>Workers(profile.For(stage));
     private int Workers(StageModelChoice choice) => factory == null && choice.Provider == "LM Studio" ? LocalModelSettings.StreamsFor(resolved.GetValueOrDefault(choice.Model) ?? choice.Model) : choice.Parallelism;
-    internal bool UsesDifferentModel(string first,string second){
-        var a=profile.For(first);
-        var b=profile.For(second);
-        return a.Provider!=b.Provider||a.Model!=b.Model;
-    }
     public StageModelRouter(HttpClient http,StageModelProfile profile,string secret,string cacheRoot,Func<StageModelChoice,IKinshipModel>? factory=null){
         profile.Validate();this.http=http;this.profile=profile.Snapshot();this.secret=secret;this.cacheRoot=cacheRoot;this.factory=factory;
     }

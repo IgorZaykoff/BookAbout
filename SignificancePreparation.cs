@@ -1,3 +1,6 @@
+// Восстанавливает подготовку, оценки и контур отбора по значимости. Повторное использование зависит от
+// пригодности сохранённого плана.
+
 namespace BookForm;
 
 public static class SignificancePreparation
@@ -105,7 +108,7 @@ public static class SignificancePreparation
             var summaries=await ParallelWork.Map(batches,session.Parallelism,async group=>{
                 token.ThrowIfCancellationRequested();var aliases=group.Select((n,i)=>(Alias:"n"+(i+1),Note:n)).ToDictionary(x=>x.Alias,x=>x.Note);
                 string key="outline-"+SignificanceSession.Hash(group)[..16];
-                string raw=await session.Request(key,RetellingProtocol.Digest,new{notes=aliases.Select(p=>new{Id=p.Key,p.Value.Text}),instruction="Compress to at most one third of input length, covering this entire span. Preserve main developments, inner changes and uncertainty."});
+                string raw=await session.Request(key,RetellingProtocol.Digest,new{notes=aliases.Select(p=>new{Id=p.Key,p.Value.Text}),instruction=PromptSupplement.ImportanceDigest.Text});
                 using var doc=System.Text.Json.JsonDocument.Parse(raw);var result=RetellingProtocol.Parse<RetellingReference[]>(doc.RootElement.GetProperty("notes").GetRawText());
                 if(result.Length==0||result.Any(n=>string.IsNullOrWhiteSpace(n.Text)||n.Sources.Length==0||n.Sources.Any(id=>!aliases.ContainsKey(id))))
                     throw new InvalidDataException("Не удалось сократить обзор для оценки значимости. Ответы сохранены.");

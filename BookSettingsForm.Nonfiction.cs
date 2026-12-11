@@ -1,3 +1,6 @@
+// Открывает сохранённый этап научпопа рядом с оригиналом и показывает причину приостановки.
+// Продолжение после исчерпания бюджета учитывает уже потраченную сумму.
+
 namespace BookForm;
 
 public partial class BookSettingsForm
@@ -12,6 +15,7 @@ public partial class BookSettingsForm
     readonly Button nonfictionStopShow = new()
         { Text = "Stop&Show", UseMnemonic = false, AutoSize = true, AccessibleName = "Stop&Show" };
     bool nonfictionWorkRunning, nonfictionShowAfterStop;
+    readonly Button nonfictionArchive = new() { Text = "Сохранённые этапы", AutoSize = true };
     bool nonfictionSelectingStage;
     NonfictionWorkStage activeNonfictionStage;
     NonfictionRunStatus? nonfictionRunStatus;
@@ -19,6 +23,8 @@ public partial class BookSettingsForm
     readonly Button nonfictionContinue = new()
         { Text = "Продолжить", AutoSize = true, Visible = false, Enabled = false };
 
+    // При бюджетной остановке новый лимит должен покрывать продолжение. При отказе сервиса по балансу
+    // пользователь устраняет причину отдельно от изменения лимита книги.
     void UpdateNonfictionResume()
     {
         bool paused = RetellingMode == Nonfiction.Mode && HybridNonfiction &&
@@ -129,6 +135,8 @@ public partial class BookSettingsForm
         nonfictionLimit.Value = Math.Clamp(limit, nonfictionLimit.Minimum, nonfictionLimit.Maximum);
     }
 
+    // Восстанавливает снимок и причину остановки. У ранних версий причина и суммы могли быть представлены
+    // только в журнале расходов.
     async Task RestoreNonfiction()
     {
         if (LoadedBook == null) return;
@@ -188,6 +196,8 @@ public partial class BookSettingsForm
         }
     }
 
+    // Открывает снимок указанной стадии вместе с исходным документом. Завершившаяся загрузка не должна
+    // показать предыдущую книгу после смены выбора.
     async Task ShowNonfictionWork(BookDocument book, string identity, NonfictionWorkStage stage)
     {
         try
@@ -227,6 +237,8 @@ public partial class BookSettingsForm
         return LlmProvider == "LM Studio" ? LlmModel : "";
     }
 
+    // В рамках одного запуска отслеживает текущую стадию, бюджет и отмену. При остановке пользователю
+    // остаётся доступен материал завершённых стадий.
     async Task CreateNonfiction()
     {
         if (LoadedBook == null || retellingRunning) return;

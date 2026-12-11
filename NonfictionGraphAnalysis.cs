@@ -1,3 +1,6 @@
+// Анализирует научно-популярное изложение на уровне утверждений и аргументации. Учитывает признаки
+// примера, ограничения, вопроса и вывода.
+
 using System.Text.RegularExpressions;
 
 namespace BookForm;
@@ -158,52 +161,10 @@ internal static partial class NonfictionGraphAnalysis
     internal static string[] Keywords(string text) =>
         Terms().Matches(text.ToLowerInvariant()).Select(m => m.Value).Where(t => !Stop.Contains(t)).Distinct().Take(12).ToArray();
 
-    internal static NonfictionArgument[] ExplicitSteps(NonfictionDocument document, CancellationToken token)
-    {
-        var source = document.Sources.ToDictionary(s => s.Id);
-        var edges = NonfictionSourceGraph.Build(document.Sources, document.Claims, token).ToList();
-        var seen = edges.Select(Signature).ToHashSet();
-        for (int i = 1; i < document.Claims.Length; i++)
-        {
-            token.ThrowIfCancellationRequested();
-            var before = document.Claims[i - 1];
-            var after = document.Claims[i];
-            var head = source[after.Evidence[0]];
-            var preceding = source[before.Evidence[0]];
-            if (head.Component != preceding.Component || head.Chapter != preceding.Chapter ||
-                head.Sentence != preceding.Sentence + 1 || head.Paragraph != preceding.Paragraph ||
-                after.Stance != "author" || before.Stance != "author" ||
-                before.Text.EndsWith('?') || after.Text.EndsWith('?'))
-                continue;
-
-            string literal = head.Text.Trim();
-            if (Reason().IsMatch(literal) && !literal.Contains('?', StringComparison.Ordinal))
-                Add(after, before, "supports", "Автор явно вводит обоснование в следующем предложении.");
-            else if (Example().IsMatch(literal))
-                Add(after, before, "illustrates", "Автор явно вводит пример к предыдущему утверждению.");
-
-            void Add(NonfictionClaim from, NonfictionClaim to, string kind, string reading)
-            {
-                var a = new NonfictionArgument("explicit:" + head.Id + ":" + kind, [from.Id], to.Id, kind, reading, "",
-                    from.Evidence.Concat(to.Evidence).Distinct().ToArray()) { Origin = "source-graph" };
-                if (seen.Add(Signature(a))) edges.Add(a);
-            }
-        }
-        return edges.ToArray();
-    }
 
     internal static string Signature(NonfictionArgument a) =>
         string.Join("|", a.Premises.Order()) + ">" + a.Conclusion + ":" + a.Kind;
 
-    internal static int AnalysisPriority(NonfictionSource[] sources)
-    {
-        return sources.Sum(s =>
-        {
-            string text = s.Text.Trim();
-            return s.Heading ? 0 : Conclusion().IsMatch(text) || Limitation().IsMatch(text) ? 4 :
-                Reason().IsMatch(text) || Tentative().IsMatch(text) || text.Contains("вывод", StringComparison.OrdinalIgnoreCase) ? 2 : 0;
-        });
-    }
 
     internal static bool Valid(NonfictionDocument d)
     {

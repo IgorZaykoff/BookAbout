@@ -1,3 +1,6 @@
+// Связывает проверку тезиса с его рабочей папкой. Принятый результат и отклонённый ответ
+// восстанавливаются раздельно, чтобы показать редактору причину решения.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -197,6 +200,8 @@ internal sealed partial class FragmentThesisWorkflow
         return (Path.Combine(directory, current), Path.Combine(directory, previous));
     }
 
+    // Отказ сохраняется как отдельное состояние проверки. Его можно показать пользователю, не принимая
+    // отклонённый текст за рабочую редакцию.
     private static NonfictionPartReading.SelfCheckedRevision? RestoreRejectedReview(string path)
     {
         if (!File.Exists(path)) return null;

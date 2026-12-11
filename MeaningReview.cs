@@ -1,7 +1,11 @@
+// Задаёт общее правило смысловой эквивалентности для редакторских проверок. Отличие формулировок само
+// по себе не служит основанием отклонить ответ.
+
 namespace BookForm;
 
 public static class MeaningReview
 {
+    [BookPrompt(PromptRoute.LiteraryTools | PromptRoute.ScienceTools, "Проверка · эквивалентность смысла")]
     public const string Guidance="""
 Judge SEMANTIC equivalence, not verbal identity. Ignore capitalization, punctuation, typography, quotation-mark style, whitespace, spelling variants such as е/ё and harmless grammatical variation. Replacing a word with a synonym or a close contextual equivalent is not an error when the substantive meaning is preserved. A different but adequate formulation is acceptable; do not demand the original vocabulary or your preferred wording.
 Report a defect only when you can explain a concrete MATERIAL change in meaning: a different participant or speaker, reversed negation, an altered fact, number, time relation, causal direction, outcome or degree of certainty. Word similarity is not proof of equivalence either: preserve these distinctions. Harmless variations must not produce warnings, uncertain findings or demands for a rewrite.

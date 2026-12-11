@@ -1,3 +1,6 @@
+// Подсчитывает объём читаемого текста по содержимому элементов документа. Расчёт должен учитывать
+// вложенное форматирование одного абзаца.
+
 using System.Text;
 using System.Text.RegularExpressions;
 using RetellsMello.Fb2Reader.OnePage;

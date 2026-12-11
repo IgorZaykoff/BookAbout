@@ -1,3 +1,6 @@
+// Читает поток локального ответа и отслеживает повторяющиеся записи. Это место обработки частичных
+// данных до публикации итогового графа.
+
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -83,6 +86,8 @@ public sealed partial class KinshipModel
     }
 
     // Inspect complete records in top-level collections.
+    // Проверяет содержимое накопившихся записей. Изменяющиеся служебные ID не должны маскировать повтор
+    // одной и той же карточки.
     public static bool HasRepeatedRecords(string text)=>new RepeatedRecordDetector().Append(text);
 
     internal sealed class LiveResponse
@@ -92,11 +97,14 @@ public sealed partial class KinshipModel
     }
     internal static readonly System.Collections.Concurrent.ConcurrentDictionary<string, LiveResponse> LiveResponses = new();
 
+    // Обрабатывает очередные элементы потока по мере поступления. Отмена пользователем, отсутствие новых
+    // данных и достижение общего предела времени различаются при выходе.
     internal async Task<string> ReadLocalStream(HttpResponseMessage response, string trace, CancellationToken token,
         IProgress<ProgressInfo>? progress = null, InferenceReceipt? receipt = null, bool graphNodes = false)
     {
         var content = new StringBuilder(); string? finish = null; JsonElement? usage = null;
         bool accepted = false;
+        string? reportedModel = null;
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(StreamTimeout);
         using var idle=CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
@@ -121,6 +129,8 @@ public sealed partial class KinshipModel
                 if(lastFlush.Elapsed>=TimeSpan.FromSeconds(2)){await journal.FlushAsync();lastFlush.Restart();}
                 using var chunk = JsonDocument.Parse(data);
                 var root = chunk.RootElement;
+                if (reportedModel == null && root.TryGetProperty("model",out var served) && served.ValueKind == JsonValueKind.String)
+                    reportedModel = served.GetString();
                 if(root.TryGetProperty("error",out var error)&&error.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined)){
                     string message=error.ValueKind==JsonValueKind.Object&&error.TryGetProperty("message",out var detail)?detail.GetString()??error.ToString():error.ToString();
                     finish=message.Contains("context",StringComparison.OrdinalIgnoreCase)&&message.Contains("exceed",StringComparison.OrdinalIgnoreCase)?"context_exceeded":"provider_error";
@@ -157,6 +167,7 @@ public sealed partial class KinshipModel
             { IsLocalLimit = finish is "length" or "context_exceeded" };
             progress?.Report(new("local", "") { OutputCharacters = content.Length });
             accepted = true;
+            ModelAttribution.Confirm(reportedModel ?? model);
             return content.ToString();
         }
         catch(OperationCanceledException)when(!token.IsCancellationRequested&&(deadline.IsCancellationRequested||idle.IsCancellationRequested))

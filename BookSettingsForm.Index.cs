@@ -1,4 +1,7 @@
-﻿namespace BookForm;
+﻿// Строит таблицы предложений, абзацев и блоков. Выбор диапазона отражается в просмотре оригинала по
+// сохранённым координатам.
+
+namespace BookForm;
 
 public partial class BookSettingsForm
 {

@@ -1,3 +1,6 @@
+// Согласует исполнение, бюджет и повторное использование модельных запросов. Блокировка по запросу
+// защищает параллельные обращения к одному результату.
+
 namespace BookForm;
 
 internal sealed record GenerationRequest(string Stage,string System,string Input,string Prefix,int? InputTokens=null,int? InputLimit=null);
@@ -32,6 +35,8 @@ internal static class RequestExecutor
         string key=Path.GetFullPath(request.Prefix);Flight flight;bool owner;
         lock(Requests){owner=!Requests.TryGetValue(key,out flight!);if(owner)Requests[key]=flight=new();flight.Users++;}
         if(owner)_=Produce();
+        // Отмена прекращает ожидание этого подписчика. Другие подписчики того же выполняющегося запроса
+        // по-прежнему могут получить его ответ.
         try{return await flight.Result.Task.WaitAsync(token);}
         finally{lock(Requests){if(--flight.Users==0&&flight.Result.Task.IsCompleted&&Requests.GetValueOrDefault(key)==flight)Requests.Remove(key);}}
         async Task Produce(){
@@ -48,6 +53,8 @@ internal static class RequestExecutor
         string response=request.Prefix+".response.json";
         object identity=new{request.System,request.Input,Model=model is KinshipModel real?real.Identity:model.GetType().FullName};
         string raw;
+        // В кэше хранится исходный ответ. Его можно повторно проверить нынешними правилами без повторной
+        // генерации.
         if(File.Exists(response))raw=ResultStore.ReadText(response);
         else{
             string cacheInput=request.Input;

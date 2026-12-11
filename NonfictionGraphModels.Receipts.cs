@@ -1,3 +1,6 @@
+// Сверяет отказы по балансу и записи в журнале запросов. Резерв бюджета освобождается, когда обнаружен
+// подтверждённый отказ в выполнении.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -41,6 +44,8 @@ internal sealed partial class NonfictionGraphModels
         return released;
     }
 
+    // Отклонённый из-за баланса запрос не должен бессрочно удерживать деньги. Освобождение привязано к
+    // записи именно этого обращения.
     private static void ReleaseBalanceReservation(string path, Reservation reservation) =>
         ResultStore.Write(path, reservation with { ReleasedForBalanceUsd = reservation.Usd, Usd = 0, Reconciled = true });
 
@@ -102,7 +107,10 @@ internal sealed partial class NonfictionGraphModels
                 string system = messages[0].GetProperty("content").GetString()!;
                 string input = messages[1].GetProperty("content").GetString()!;
                 int output = payload.GetProperty("max_completion_tokens").GetInt32();
-                matches.Add((RequestKey(model, system, input, output), file[..^".cloud-request.json".Length]));
+                // The trace contains the exact wire instruction; editing it later must not break reconciliation.
+                string prefix = file[..^".cloud-request.json".Length];
+                matches.Add((WireKey(true, model, system, input, output), prefix));
+                matches.Add((WireKey(false, model, system, input, output), prefix));
             }
             catch (Exception e) when (e is IOException or JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
             {

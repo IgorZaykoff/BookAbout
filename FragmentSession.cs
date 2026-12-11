@@ -1,3 +1,6 @@
+// Сохраняет и открывает сессию фрагментной обработки. Поиск предыдущей работы нужен при повторном
+// открытии этапа.
+
 namespace BookForm;
 
 // Preferences identify the active workspace. Stage data stays in the original content-addressed files.
@@ -23,6 +26,7 @@ internal sealed record FragmentSession(int Share, int Target, string Embedding, 
         var plan=boundaries.Plan;
         if(settings.Writer is {Length:>0} writer)
             return ReadDrafts(FragmentDrafts.Prepare(text,plan,drafts,writer));
+        if (PromptCatalog.Revision(PromptRoute.Fragments).Length != 0) return view;
         // Before the per-book settings file existed the writer was represented by a policy directory.
         // Only accept a candidate whose file key matches the exact current input and whose sources validate.
         foreach(var folder in new DirectoryInfo(drafts).EnumerateDirectories().OrderByDescending(d=>d.LastWriteTimeUtc))

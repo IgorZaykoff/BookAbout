@@ -1,3 +1,6 @@
+// Переводит модельные ссылки на подтверждающий текст в диапазоны оригинала. Восстановление конца
+// диапазона учитывает его начало и фактическое содержимое книги.
+
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -60,7 +63,7 @@ public static partial class RetellingProtocol
                     line.Remove("id");line.Remove("Id");
                     line.Remove("Start");line.Remove("End");line.Remove("start");line.Remove("end");
                 }
-        input["evidenceRules"]="Each evidence value must be copied from current[].sentence. These are global sentence numbers, never character offsets, paragraph numbers, context references or local row numbers. Example: a row with sentence=42 is cited as evidence:[42].";
+        input["evidenceRules"]=PromptSupplement.EvidenceNumbers.Text;
         // Model input is text, not HTML: use the same Unicode-preserving serializer
         // as every other significance request. Escaping each Cyrillic character
         // changes tokenization even though the parsed JSON has identical values.

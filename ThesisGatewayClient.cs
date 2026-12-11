@@ -1,3 +1,6 @@
+// Описывает исторические шлюзы для сохранённых конфигураций тезисов. Проверка облачной политики стоит
+// перед формированием запроса и передачей учётных данных.
+
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -30,7 +33,7 @@ internal sealed class ThesisGatewayClient(HttpClient http, ThesisGateway gateway
         var payload = new
         {
             model,
-            messages = new[] { new { role = "system", content = system.ReplaceLineEndings("\n") }, new { role = "user", content = input } },
+            messages = new[] { new { role = "system", content = PromptCatalog.Render(system).ReplaceLineEndings("\n") }, new { role = "user", content = input } },
             max_tokens = output,
             stream = false
         };

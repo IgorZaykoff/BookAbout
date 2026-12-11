@@ -1,3 +1,6 @@
+// Защищает сохранённые секреты средствами Windows DPAPI. При преобразовании управляет памятью, которую
+// выделяет системный вызов.
+
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -8,7 +11,7 @@ namespace BookForm;
 internal static class SecretStore
 {
     private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BookAbout", "openai.key");
+        ResultStore.SettingsFolder, "openai.key");
     private static readonly string GigaChatPath = Path.Combine(Path.GetDirectoryName(FilePath)!, "gigachat.key");
     [StructLayout(LayoutKind.Sequential)]
     private struct Blob { public int Length; public IntPtr Data; }

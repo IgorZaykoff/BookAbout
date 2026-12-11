@@ -1,3 +1,6 @@
+// Проверяет обязательные поля и ссылки извлечений, черновиков и редакторских заключений. У каждой
+// стадии свой набор допустимых отношений.
+
 namespace BookForm;
 
 public static class NonfictionValidation
@@ -16,18 +19,6 @@ public static class NonfictionValidation
             Need(row.Role is "claims"||Text(row.Reason),"нет причины исключения/неопределённости");
             foreach(var id in row.Claims)Need(x.Claims.Single(c=>c.Id==id).Evidence.Contains(row.Source),"учёт покрытия не подтверждён указанным фрагментом");}
         Need(x.Claims.All(c=>x.Coverage.Any(r=>r.Claims.Contains(c.Id))),"тезис не связан с учётом оригинала");
-    }
-    internal static NonfictionExtraction KeepOwnedClaims(NonfictionExtraction extraction,NonfictionSource[] targets,NonfictionSource[] source){
-        if(extraction.Claims==null||extraction.Coverage==null)return extraction;
-        var owned=targets.Select(row=>row.Id).ToHashSet();
-        var available=source.Select(row=>row.Id).ToHashSet();
-        var referenced=extraction.Coverage.SelectMany(row=>row.Claims??[]).ToHashSet();
-        var unique=extraction.Claims.GroupBy(claim=>claim.Id).Where(group=>group.Count()==1).Select(group=>group.Key).ToHashSet();
-        var claims=extraction.Claims.Where(claim=>!CanDiscard(claim)).ToArray();
-        return claims.Length==extraction.Claims.Length?extraction:extraction with{Claims=claims};
-
-        bool CanDiscard(NonfictionClaim claim)=>unique.Contains(claim.Id)&&!referenced.Contains(claim.Id)&&
-            claim.Evidence is {Length:>0}&&claim.Evidence.All(id=>available.Contains(id)&&!owned.Contains(id));
     }
     public static void Verdicts(NonfictionVerdict[]? rows,IEnumerable<string> expected,string[] admitted){
         Need(rows!=null,"нет результатов проверки");Ids(rows.Select(r=>r.Id),"проверка");

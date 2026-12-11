@@ -1,3 +1,6 @@
+// Согласует план, бюджеты по частям и исправления фрагментного пересказа. Повторное замечание
+// сопоставляется с предыдущей попыткой перед дальнейшей работой.
+
 namespace BookForm;
 
 public static class FragmentRetelling
@@ -113,7 +116,7 @@ public static class FragmentRetelling
                         for(int volumeAttempt=0;!resuming&&!verbatim&&volumeAttempt<2&&(Length(edit)>target*1.08||Length(edit)<target*.88);volumeAttempt++){
                             int actualWords=edit.Replacements.Sum(r=>r.Text.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries).Length);
                             requestedWords=Math.Max(5,(int)Math.Round(requestedWords*(double)target/Math.Max(1,Length(edit))));
-                            var compact=new{original=input,previous=edit,outputTarget=target,targetWords=requestedWords,volumeCorrection=new{actualCharacters=Length(edit),actualWords,targetCharacters=target,instruction="The application measured the draft and adjusted the word budget for observed overshoot/undershoot. Plan using the TOP-LEVEL targetWords. Compress the whole current passage by merging adjacent source groups and condensing secondary elaboration. Keep required MAIN meanings, actors, explanations, modality and voice. Source IDs remain exactly once in order. No sentence cutting or padding."}};
+                            var compact=new{original=input,previous=edit,outputTarget=target,targetWords=requestedWords,volumeCorrection=new{actualCharacters=Length(edit),actualWords,targetCharacters=target,instruction=PromptSupplement.VolumeTarget.Text}};
                             string raw=await FragmentRequests.Read(session,"fragment-edit-volume-"+key+"-"+volumeAttempt,FragmentProtocol.Edit,compact,r=>ValidateEdit(RetellingProtocol.Parse<FragmentEdit>(r),task,source));
                             var candidate=RetellingProtocol.Parse<FragmentEdit>(raw);if(Math.Abs(Length(candidate)-target)<Math.Abs(Length(edit)-target))edit=candidate;
                         }
@@ -173,7 +176,7 @@ public static class FragmentRetelling
                                 FragmentAudit Resolve(string raw)=>editedIndex.ResolveCoverage(context.Resolve(raw));
                                 try{
                                     await coverageSlots.WaitAsync(token);
-                                    string prompt=FragmentProtocol.Audit+(reconsider?"\nDISPUTED COVERAGE REVIEW: these anchors were reported missing or contradicted by a fallible broad reviewer. Independently re-read the COMPLETE edited passage and original. A composite meaning can be expressed across adjacent lines, dialogue and stage directions; it need not be stated in one explanatory sentence. If its main meaning is present, cite an existing representative t ID and verify the surrounding text as well. If absent or contradicted, retain that verdict; never invent coverage or demand an explanatory paraphrase of meaning already enacted in dialogue. All other fidelity checks remain mandatory.":"");
+                                    string prompt=FragmentProtocol.Audit+(reconsider?PromptSupplement.DisputedCoverage.Text:"");
                                     try{return await FragmentRequests.ReadAudit(session,stage,prompt,auditInput with{required=required,original=context.ForModel(coverageScopes)},Resolve,a=>ValidateAudit(a,required,edit,ids,evidenceSource,futureContext),CheckFinding);}
                                     finally{coverageSlots.Release();}
                                 }
@@ -335,6 +338,8 @@ public static class FragmentRetelling
 
         void Publish(bool complete){result=result with{Parts=parts.ToArray(),Total=taskCount,Completed=parts.Count,Complete=complete};ResultStore.Write(resultPath,result);ResultStore.Text(Path.Combine(variant,"retelling.txt"),result.Text);updated?.Invoke(result);}
     }
+    // Повторно оценивает уже сохранённый материал относительно границ объёма. Это важно, когда текст был
+    // исправлен после первого измерения.
     internal static RetellingResult? RevalidateVolume(RetellingResult previous,RetellingResult initial){
         if(!SameResultContext(previous,initial))return null;
         if(previous.Total<=0||previous.Completed!=previous.Total||previous.Parts.Length!=previous.Total||previous.Parts.Any(p=>!p.IntegrityVerified))return null;

@@ -1,3 +1,6 @@
+// Группирует материал по границам эпизодов. Последующая обработка может пользоваться независимыми
+// группами, сохраняя исходную последовательность.
+
 namespace BookForm;
 
 // An explicit pre-episode state. Extraction may overlap only when neither ready

@@ -1,3 +1,6 @@
+// Согласует доступ к локальному устройству между операциями. Право работы освобождается после
+// завершения владельца, в том числе при исключении.
+
 namespace BookForm;
 
 // A group of requests to one loaded configuration owns the device until the last reply is read.
@@ -36,6 +39,8 @@ internal static class LocalDevice
             FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
     }
 
+    // Совместимый запрос может разделить уже загруженную конфигурацию. Переход к другой конфигурации ждёт
+    // освобождения устройства.
     internal static async Task<Lease> Enter(string key, int slots, CancellationToken token)
     {
         await Queue.WaitAsync(token).ConfigureAwait(false);

@@ -1,3 +1,6 @@
+// Строит части текста с учётом структурных и смысловых границ. При поиске границы использует
+// представление исходника, чтобы сохранялись адреса текста.
+
 namespace BookForm;
 
 public sealed record ChunkSettings(int Target = 5000, int LeftWindow = 500, int RightWindow = 500, double Threshold = 0.5)

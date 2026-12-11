@@ -1,3 +1,6 @@
+// Согласует положение подписи с текстом и клавиатурным фокусом. Изменение значения извне обновляет то
+// же состояние, что и ручной ввод.
+
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;

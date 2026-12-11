@@ -1,3 +1,6 @@
+// Фиксирует выбранный пользователем маршрут как параметры запуска. По ним восстанавливаются рабочая
+// вкладка, этапы выполнения и показ результата.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -17,6 +20,8 @@ public partial class BookSettingsForm
             thesis ? ResultStore.Hash(preparationText.Text) : "", fiction || thesis ? selection.OverridesFor(route) : null);
     }
 
+    // Восстанавливает параметры маршрута из записанного запуска. Это сохраняет смысл кнопки продолжения
+    // после переключения профиля или экрана.
     private async Task<bool> ApplyRecipe(MelloRecipe r)
     {
         var v = desktop!;
@@ -65,6 +70,8 @@ public partial class BookSettingsForm
         _ => []
     };
 
+    // Передаёт выбранной операции параметры рабочего экрана. Состояние выполнения отражает тот же запуск,
+    // который затем будет показан в отчёте.
     private async Task StartDesktopRun()
     {
         var v = desktop!;
@@ -128,6 +135,9 @@ public partial class BookSettingsForm
         }
         finally
         {
+            if(success && recipe.Kind == "fiction" && retellingResult?.Integrity is {} integrity)
+                message = string.Join("\n", new[] { message }.Concat(integrity.Checks
+                    .Where(c => c.Kind is "model-sample" or "actor-attribution").Select(c => c.Summary)));
             var snapshot = meter.Snapshot(success ? "Готов" : desktopStopping ? "Остановлено" : "Прервано", message);
             melloMeter = null; desktopLaunching = false; desktopStopping = false;
             desktopRun = snapshot; SaveDesktopRun(snapshot);
@@ -199,6 +209,8 @@ public partial class BookSettingsForm
         v.PriceNoteBox.Visibility = MelloWorkspace.Show(v.PriceNote.Text.Length > 0);
     }
     private bool desktopIncludesTerra;
+    // Сумма по книге живёт дольше текущего запуска. При обновлении экрана она берётся по идентичности
+    // книги и типу работы.
     private void SetBookTotal(LunaSpend? total, bool includesTerra)
     {
         var v = desktop!;
@@ -321,6 +333,8 @@ public partial class BookSettingsForm
         }
         return false;
     }
+    // Получает представление времени этапа для отчёта. При восстановлении важно отличать известную
+    // длительность от отсутствующего измерения.
     private static string StageTime(double seconds) => seconds < 1 ? "<1 с" : MelloWorkspace.ClockTime(TimeSpan.FromSeconds(Math.Round(seconds)));
     private static string WorkUnits(int done, int total, string? unit) => total <= 0 ? "" :
         unit == "%" ? $"Готово {done:N0}% · осталось {Math.Max(0, total - done):N0}%" :
@@ -355,9 +369,12 @@ public partial class BookSettingsForm
         string timing = Path.Combine(dir, "timing.json"), accounting = Path.Combine(dir, "accounting");
         var rows = new Dictionary<string, HistoricalRow>();
         int audited = 0;
+        string[] reviewSummary = [];
         if (File.Exists(timing))
         {
             using var doc = JsonDocument.Parse(ResultStore.ReadText(timing));
+            if (doc.RootElement.TryGetProperty("ReviewSummary", out var reviews))
+                reviewSummary = reviews.Deserialize<string[]>() ?? [];
             if (doc.RootElement.TryGetProperty("AuditedScenes", out var list) && list.ValueKind == JsonValueKind.Array) audited = list.GetArrayLength();
             if (doc.RootElement.TryGetProperty("Seconds", out var times))
                 foreach (var entry in times.EnumerateObject())
@@ -407,7 +424,8 @@ public partial class BookSettingsForm
             note = $"Проходов: {sessions.Length}. Время этапов восстановлено из журнала всех проходов. Число запросов включает прерванные обращения.";
         }
         int? paid = charges.Length > 0 ? charges.Count(c => c.Model == StageModels.Luna) : null;
-        return new(rows.Count > 0 ? rows.Values.ToArray() : fallback.Rows, elapsed, audited, note, paid);
+        return new(rows.Count > 0 ? rows.Values.ToArray() : fallback.Rows, elapsed, audited,
+            string.Join("\n", reviewSummary.Append(note).Where(line => line.Length > 0)), paid);
     }
 
     private static IEnumerable<T> ReadLedger<T>(string directory)
@@ -424,6 +442,8 @@ public partial class BookSettingsForm
 
     // Older receipts retained the token counts even when the caller omitted the stage.
     // Use a receipt only when all saved responses with the same counts identify the same stage.
+    // Переносит сведения об обращениях в строки стадий отчёта. Запрос и его стоимость относятся к
+    // исполнявшемуся этапу.
     private static Dictionary<(long, long, long), string?> ReadUsageStages(string directory)
     {
         var result = new Dictionary<(long, long, long), string?>();

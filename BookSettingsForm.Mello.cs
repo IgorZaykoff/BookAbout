@@ -1,3 +1,6 @@
+// Соединяет рабочий стол WPF с обработчиками приложения. Здесь команды библиотеки, настройки моделей и
+// переходы между экранами получают контекст выбранной книги.
+
 using System.Windows.Forms.Integration;
 using System.Net.Http;
 using System.Text.Json;
@@ -58,6 +61,8 @@ public partial class BookSettingsForm
     }
 
     private string? resumeSavedBook;
+    // Отложенный старт опирается на сохранённый выбор книги. На момент применения должны быть доступны
+    // библиотека и соответствующие элементы интерфейса.
     internal void ResumeSavedBookOnStartup(string id) => resumeSavedBook = id;
 
     private async Task StartDesktop()
@@ -91,6 +96,8 @@ public partial class BookSettingsForm
         readingLocalModelCatalog is { IsCompleted: false } pending ? pending :
             readingLocalModelCatalog = ReadLocalModelCatalog();
 
+    // Локальный список может измениться между открытиями программы. Каталог читается заново прежде, чем
+    // пользователь свяжет этап с экземпляром.
     private async Task<LocalModels?> ReadLocalModelCatalog()
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
@@ -176,6 +183,8 @@ public partial class BookSettingsForm
         desktop.Inform(ok ? null : bookStatus.Text);
         return ok;
     }
+    // Связывает действие чтения с конкретной библиотечной редакцией. У одной книги может быть несколько
+    // вариантов художественного или научного текста.
     private void OpenDesktopEdition()
     {
         var v = desktop!;
@@ -278,6 +287,11 @@ public partial class BookSettingsForm
                     case "exportFolder":
                         using (var folder = new FolderBrowserDialog { SelectedPath = exportFolder.Text })
                             if (folder.ShowDialog(this) == DialogResult.OK) { exportFolder.Text = folder.SelectedPath; SaveSettings(); v.FolderStatus.Text = exportFolder.Text; }
+                        break;
+                    case "prompts":
+                        var prompts = new PromptEditor();
+                        new System.Windows.Interop.WindowInteropHelper(prompts) { Owner = Handle };
+                        prompts.ShowDialog();
                         break;
                     case "advancedSettings": Advanced(stageModelsPage); break;
                     case "openingEpigraph":
@@ -421,6 +435,8 @@ public partial class BookSettingsForm
             if ((row.Tag as LibraryVariant)?.Id == variant) { libraryVariants.CurrentCell = row.Cells[0]; break; }
         await libraryAboutLoading;
     }
+    // Фиксирует лимит, введённый перед запуском. Последующая работа должна использовать то же значение,
+    // которое видел пользователь.
     private bool CommitDesktopLimit()
     {
         var v = desktop!;
@@ -444,6 +460,8 @@ public partial class BookSettingsForm
         }
     }
 
+    // Закрепляет переопределение модели за выбранной стадией маршрута. Так изменение одного селектора не
+    // заменяет схему всей книги.
     private async Task ChangeDesktopStageModel(string stage, string model)
     {
         var v = desktop!;
@@ -541,6 +559,14 @@ public partial class BookSettingsForm
                     });
                 }
                 Row("Платных запросов", requestLimit == 0 ? "0" : "до " + MelloWorkspace.Quantity(requestLimit));
+                if(fiction && selection.Profile==WorkModelProfile.Quality)
+                {
+                    var catalogue=modelLists.GetValueOrDefault("LM Studio")??[];
+                    var writing=WorkModelSelection.Family(selection.Model(route,"scene-write"),catalogue);
+                    var checking=WorkModelSelection.Family(selection.Model(route,"scene-actors"),catalogue);
+                    if(writing!=null && checking!=null)
+                        Row("Написание и сверка реплик",writing==checking?$"Одна семья · {writing}":$"{writing} → {checking}");
+                }
             }
             SetDesktopStageChoices(v, rows);
             v.RefreshStageModels.Visibility = MelloWorkspace.Show(rows.Any(row => row.HasModel));
@@ -560,9 +586,7 @@ public partial class BookSettingsForm
     private string? DesktopSceneFolder()
     {
         if (LoadedBook is not { } b || !SceneRetelling.Supports(RetellingMode)) return null;
-        string p = ScenePointer(b, RetellingMode, SignificanceMethod, SceneModelChoice);
-        return File.Exists(p) ? SceneRetelling.Folder(Path.Combine(ResultStore.DefaultRoot, "books", TextIndex.For(b).BookId),
-            SignificanceMethod, ResultStore.Read<string>(p), CompactPlanMethod, FictionProfileKey) : null;
+        return SceneSelection(b).SavedFolder();
     }
     private bool DesktopFictionReady() => retellingResult != null && LoadedBook != null && retellingResult.BookId == TextIndex.For(LoadedBook).BookId &&
         retellingResult.Mode == RetellingMode && retellingFolder != null && retellingFolder == DesktopSceneFolder() && RetellingReady(retellingResult) &&

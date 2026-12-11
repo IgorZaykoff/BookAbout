@@ -1,3 +1,6 @@
+// Связывает анализ персонажей с выбранным провайдером. При подготовке локального экземпляра сверяет
+// реальный контекст и использует его для расчёта бюджета.
+
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -40,6 +43,8 @@ public sealed partial class KinshipModel(HttpClient http, string provider, strin
     public const int SafetyTokens = 1024;
     private const int ContextTolerancePercent = 2;
 
+    // Сравнивает фактически загруженный контекст с запрошенным с допуском. Небольшое округление размера в
+    // LM Studio не должно прерывать книгу.
     private static bool WithinContextTolerance(int actual, int requested) =>
         actual > SafetyTokens + 1 && Math.Abs((long)actual - requested) * 100 <= (long)requested * ContextTolerancePercent;
 
@@ -81,7 +86,7 @@ public sealed partial class KinshipModel(HttpClient http, string provider, strin
     {
         token.ThrowIfCancellationRequested();
         var wire=Wire(system,input,NativeOutput(system));
-        if (provider == "GPT API") return GptTokenCounter.Count(wire.System+(NativeOutput(system)?"\n"+JsonSerializer.Serialize(NativeSchema.Prepare(StoryProtocol.Schema(system,input))):""),wire.Input);
+        if (provider == "GPT API") return GptTokenCounter.Count(PromptCatalog.Render(wire.System)+(NativeOutput(system)?"\n"+JsonSerializer.Serialize(NativeSchema.Prepare(StoryProtocol.Schema(system,input))):""),wire.Input);
         if (provider != "LM Studio") return (int)Math.Ceiling((wire.System.Length+wire.Input.Length)/1.8)+64;
         using var lease = await AcquireLocal(token);
         return await CountPrepared(system, input, token);
@@ -90,10 +95,11 @@ public sealed partial class KinshipModel(HttpClient http, string provider, strin
     private async Task<int> CountPrepared(string system, string input, CancellationToken token)
     {
         await tokenization.WaitAsync(token);try{
-        if(lastLocalCount is {} saved&&saved.System==system&&saved.Input==input)return saved.Count;
         string packed=ContextPack.Pack(input);
-        int count=await counter.CountChat(localInstance!,system+(packed==input?"":ContextPack.Instructions),packed,token);
-        lastLocalCount=(system,input,count);return count;
+        string instructions=PromptCatalog.Render(system+(packed==input?"":ContextPack.Instructions));
+        if(lastLocalCount is {} saved&&saved.System==instructions&&saved.Input==input)return saved.Count;
+        int count=await counter.CountChat(localInstance!,instructions,packed,token);
+        lastLocalCount=(instructions,input,count);return count;
         }finally{tokenization.Release();}
     }
     public async Task<ContextBudget> FitBudgetAsync(int inputTokens, CancellationToken token) => (await GetBudgetAsync(token)).Fit(inputTokens);
@@ -108,7 +114,7 @@ public sealed partial class KinshipModel(HttpClient http, string provider, strin
         var budget = adaptiveLocalOutput ? LocalBudget.ForLocalRequest(inputTokens) : LocalBudget;
         if (inputTokens > budget.AvailableInput) throw new StoryBudgetException(inputTokens, budget.AvailableInput);
         string packed=ContextPack.Pack(input);
-        var messages = new[] { new { role = "system", content = system+(packed==input?"":ContextPack.Instructions) }, new { role = "user", content = packed } };
+        var messages = new[] { new { role = "system", content = PromptCatalog.Render(system+(packed==input?"":ContextPack.Instructions)) }, new { role = "user", content = packed } };
         string url; object payload;
         if (provider == "LM Studio")
         {
@@ -197,11 +203,17 @@ public sealed partial class KinshipModel(HttpClient http, string provider, strin
         (system.StartsWith("BOOK_FRAGMENT_EDIT",StringComparison.Ordinal)||system.StartsWith("BOOK_FRAGMENT_FINISH_EDIT",StringComparison.Ordinal)||system.StartsWith("STORY_DELTA_V5",StringComparison.Ordinal)||system==StoryProtocol.IdentityInstructions||system==EventProtocol.Instructions||EventUnderstandingProtocol.IsRoutine(system));
 
     private bool NativeOutput(string system)=>provider=="GPT API"&&NativeSchema.Supported(LlmProviderOption.ModelId(model))&&(system.StartsWith("BOOK_",StringComparison.Ordinal)||system.StartsWith("STORY_",StringComparison.Ordinal));
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.LiteraryTools, "Обмен с Luna · точные цитаты и идентификаторы фрагментов")]
+    private const string FragmentOutputContract = "OUTPUT CONTRACT: Return one JSON object conforming to response_format. Use exactly the source unit IDs supplied in input. Quotes must be exact contiguous spans. No Markdown or extra prose.";
+    [BookPrompt(PromptRoute.LiteraryTools | PromptRoute.ScienceTools, "Обмен с Luna · ссылки на предложения в структурированном ответе")]
+    private const string EvidenceOutputContract = "OUTPUT CONTRACT: Return one JSON object conforming to response_format. Evidence uses integer GLOBAL sentence numbers, never character offsets. No Markdown or extra prose.";
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.LiteraryTools | PromptRoute.ScienceTools, "Обмен с моделью · описание JSON при передаче схемы в тексте")]
+    private const string SchemaOutputContract = "OUTPUT CONTRACT: Return one JSON object conforming to this schema. No Markdown or extra prose. Evidence uses integer GLOBAL sentence numbers, never character offsets.";
     internal static (string System,string Input) Wire(string system,string input,bool native=false)
     {
         string packed=ContextPack.Pack(input);
-            string contract=system.StartsWith("BOOK_FRAGMENT_",StringComparison.Ordinal)?"\nOUTPUT CONTRACT: Return one JSON object conforming to response_format. Use exactly the source unit IDs supplied in input. Quotes must be exact contiguous spans. No Markdown or extra prose.":"\nOUTPUT CONTRACT: Return one JSON object conforming to response_format. Evidence uses integer GLOBAL sentence numbers, never character offsets. No Markdown or extra prose.";
-            return ((native?system+contract:CloudInstructions(system,input))+(packed==input?"":ContextPack.Instructions),packed);
+        string contract=system.StartsWith("BOOK_FRAGMENT_",StringComparison.Ordinal)?FragmentOutputContract:EvidenceOutputContract;
+        return ((native?system+"\n"+contract:CloudInstructions(system,input))+(packed==input?"":ContextPack.Instructions),packed);
     }
 
     internal static string CloudInstructions(string system,string input)
@@ -210,7 +222,7 @@ public sealed partial class KinshipModel(HttpClient http, string provider, strin
         if(!system.StartsWith("BOOK_",StringComparison.Ordinal)&&!system.StartsWith("STORY_",StringComparison.Ordinal))return system;
         // LM Studio receives this contract through constrained decoding. Cloud models also
         // need the field names/types: JSON mode alone does not describe our response format.
-        return system+"\nOUTPUT CONTRACT: Return one JSON object conforming to this schema. No Markdown or extra prose. Evidence uses integer GLOBAL sentence numbers, never character offsets.\n"+
+        return system+"\n"+SchemaOutputContract+"\n"+
             JsonSerializer.Serialize(StoryProtocol.Schema(system,input));
     }
 

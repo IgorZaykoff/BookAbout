@@ -1,3 +1,6 @@
+// Формирует идентичность предшествующего текста и основу проверки перехода. Правка предыдущей части
+// может потребовать повторной проверки соседнего стыка.
+
 namespace BookForm;
 
 public static class RetellingContinuity
@@ -11,5 +14,5 @@ public static class RetellingContinuity
             var part=ResultStore.Read<RetellingPart>(path);result[key]=part.PredecessorHash??Hash(previous);previous=part;
         }return result;
     }
-    public static MaterialRetellingReview.Risk Risk => new("transition","Предыдущий фрагмент изменился. Проверь только существенный разрыв перехода, местоименные ссылки, время и причинные предпосылки относительно previousTail. Сохрани правильный текст; стилистические отличия не являются ошибкой.");
+    public static MaterialRetellingReview.Risk Risk => new("transition",PromptSupplement.Continuity.Text);
 }

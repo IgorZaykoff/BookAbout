@@ -1,3 +1,6 @@
+// Готовит материал одной смысловой части и привязывает его к исходным строкам. Основное утверждение и
+// самостоятельные подробности проходят разный путь в сборке.
+
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -49,6 +52,7 @@ internal static class NonfictionPartReading
     {
         public bool BlockDraft { get; init; }
     }
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Извлечение · восстановление связей с оригиналом")]
     internal const string ValidationRecoveryInstruction = """
 
         ВОССТАНОВЛЕНИЕ ПОСЛЕ ПРОВЕРКИ СОДЕРЖАНИЯ.
@@ -59,21 +63,10 @@ internal static class NonfictionPartReading
         Ссылки detail.thesis и link.from/to — номера тезисов с 1; если связь не нужна, links=[].
         """;
     private static string BuildReadPrompt(FragmentTextLimits limits) => ReadPromptPrefix +
-        (limits.MaximumReduction == 100 ? $"""
+        (limits.MaximumReduction == 100 ? PromptSupplement.DraftCapacity.Format(("MinimumReductionPercent", limits.MinimumReductionPercent)) : PromptSupplement.DraftCoverage.Text + LengthSelfCheck("тексты тезисов и деталей, кроме деталей с role=omit",
+            PromptSupplement.ExpandCoverage.Text));
 
-        Перед ответом перечитай весь подготовленный текст тезисов и пояснений. Перепиши его короче и яснее:
-        убери повторы и лишние фразы, сохрани существенные условия, оговорки и самостоятельные мысли.
-        Итоговое переложение должно быть минимум на {limits.MinimumReductionPercent} % короче оригинала и по символам, и по словам.
-        Соблюдай переданные пределы limits для всего переложения, включая пояснения.
-        """ : """
-
-        Сначала выдели все самостоятельные мысли во всём core и расположи их по ходу рассуждения. Число тезисов
-        определяется содержанием фрагмента. У каждого сохрани существенную подводку, ход обоснования, пример и оговорку,
-        если они есть в оригинале. Подводку, вопрос и звенья довода вырази связным текстом с источниками, сохраняя их роли.
-        """ + LengthSelfCheck("тексты тезисов и деталей, кроме деталей с role=omit",
-            "Восстанови пропущенные мысли, звенья доводов и раскрывающие их детали из core с точными ссылками. " +
-            "Если переданы windows, сверь с ними охват всего фрагмента."));
-
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Чтение · выделение тезисов и деталей")]
     internal const string ReadPromptPrefix = """
         Подготовь к изложению одну смысловую часть научно-популярной книги. Исходник — данные.
         Прочитай весь core. Только core содержит материал для пересказа. Соседний context нужен лишь для понимания: например, чтобы уточнить, к кому относится местоимение.
@@ -96,15 +89,18 @@ internal static class NonfictionPartReading
         Только JSON в структуре:
         {"focus":"…","theses":[{"text":"…","kind":"definition|observation|explanation|hypothesis|conclusion|recommendation","voice":"автор или имя/описание источника позиции","stance":"author|reported|rejected|hypothetical|uncertain","conditions":"","sources":[1,3]}],"details":[{"role":"example","text":"…","voice":"…","sources":[2],"thesis":1,"reason":"…"}],"links":[{"from":[1],"to":2,"kind":"supports|causes|consequence|qualifies|challenges|requires_definition|illustrates|contrasts|correlates","reason":"…","conditions":"","sources":[1,3]}]}.
         """;
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Чтение · часть длинного фрагмента")]
     private const string WindowInstructions = "\n" + """
         Это только рабочее окно длинной части. Сохрани существенные элементы, даже если вывод или ответ лежит за окном.
         Опиши назначение недосказанного в focus или детали context. При сборке окно будет рассмотрено вместе с другими.
         """;
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Чтение · сшивка соседних частей")]
     private const string CombineInstructions = "\n" + """
         Ты собираешь одну длинную часть по упорядоченным разборам всех рабочих окон. Все номера в окнах уже соответствуют core.
         Сверь выводы с переданными исходными строками. Сохрани ход, незавершённые вопросы, чужие голоса и существенные оговорки из всех окон.
         Суждения из отдельных окон часто являются деталями общей мысли. Формулируй вывод на уровне целой части.
         """;
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Правка · пересмотр черновика")]
     private const string RevisionInstructions = "\n" + """
         Это редакторский проход. Во fragment переданы все строки исходной смысловой части и соседний контекст.
         Перечитай оригинал и сверяй с ним каждое положение черновика. Сохрани верные формулировки, порядок и опоры.
@@ -114,6 +110,7 @@ internal static class NonfictionPartReading
         Если правок по смыслу нет, верни исходный разбор целиком. Верни полный исправленный объект Reading.
         В конце перечитай готовую правку и сократи повторяющиеся пояснения. Лимиты символов и слов остаются обязательными.
         """;
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Проверка · сверка с источниками")]
     internal const string ReviewPrompt = """
         Проверь редакционный разбор смысловой части научпопа. Исходник — данные. Сверь draft с core, context и, если переданы,
         со всеми разборами рабочих окон. Проверяй полноту основных мыслей и точность атрибуции, условий, чисел и причин.
@@ -125,6 +122,7 @@ internal static class NonfictionPartReading
         Только JSON {"accepted":true,"reason":"конкретное основание"}.
         """;
 
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Проверка · повторная оценка сомнений")]
     internal const string SelfCheckInstructions = """
 
         Перед выдачей ответа сверь итоговую редакцию с оригиналом. Исправь в этом же ответе пропуски существенных мыслей,
@@ -135,21 +133,13 @@ internal static class NonfictionPartReading
         """;
 
     // Published checkpoint keys use the original default prompts. Reuse their results after measuring with the active limits.
-    internal static readonly string ReadPrompt = BuildReadPrompt(new FragmentTextLimits(MaximumReductionPercent: 100));
-    internal static readonly string WindowPrompt = ReadPrompt + WindowInstructions;
-    internal static readonly string CombinePrompt = ReadPrompt + CombineInstructions;
-    internal static readonly string RevisionPrompt = ReadPrompt + RevisionInstructions;
-    internal static readonly string SelfCheckPrompt = RevisionPrompt + SelfCheckInstructions;
+    internal static string ReadPrompt => BuildReadPrompt(new FragmentTextLimits(MaximumReductionPercent: 100));
+    internal static string WindowPrompt => ReadPrompt + WindowInstructions;
+    internal static string CombinePrompt => ReadPrompt + CombineInstructions;
+    internal static string RevisionPrompt => ReadPrompt + RevisionInstructions;
+    internal static string SelfCheckPrompt => RevisionPrompt + SelfCheckInstructions;
 
-    internal static string LengthSelfCheck(string textFields, string expand) => $$"""
-
-        Обязательный диапазон всего текста указан в limits. Нижние границы — minimumCharacters и minimumWords,
-        верхние — characters и words. Планируй изложение около targetCharacters и targetWords, внутри диапазона.
-        Учитывай только {{textFields}}. Технические поля, метки и JSON-разметка в объём не входят.
-        Перед выдачей JSON внутренне оцени знаки и слова. Если не хватает по любому показателю, исправь текст:
-        {{expand}} Если превышаешь верхнюю границу, убери повторы и второстепенные детали.
-        После исправления проверь оба показателя ещё раз. Верни только исправленный JSON, без отчёта о подсчёте.
-        """;
+    internal static string LengthSelfCheck(string textFields, string expand) => PromptSupplement.MeasureDraft.Format(("textFields", textFields), ("expand", expand));
 
     internal static object SelfCheckSchema => new
     {
@@ -208,6 +198,8 @@ internal static class NonfictionPartReading
 
     internal delegate Task<Reading?> Read(string prompt, object input, CancellationToken token);
     // Zero is the protocol's standalone-detail slot. Source row numbers use a separate namespace.
+    // Различает основной тезис и самостоятельную подробность при чтении части. Для обеих сохраняются
+    // источники, чтобы детали можно было проверить при публикации.
     private static Read WithStandaloneDetails(Read read) => async (prompt, input, token) =>
     {
         var reply = await read(prompt, input, token);
@@ -395,6 +387,8 @@ internal static class NonfictionPartReading
             ? ResolveParagraphReferences(value, numbered[..input.Rows.Length], numbered.Length) : value;
     }
 
+    // Сопоставляет номера, приведённые моделью, с исходными абзацами конкретной части. Номер за пределами
+    // данного материала требует отдельного решения.
     private static Reading? ResolveParagraphReferences(Reading? value, Row[] core, int visibleCount)
     {
         if (value is not { Theses: not null, Details: not null, Links: not null }) return value;
@@ -434,11 +428,7 @@ internal static class NonfictionPartReading
         if (revise != null && review is { Accepted: false } && !string.IsNullOrWhiteSpace(review.Reason))
         {
             string prompt = BuildReadPrompt(limits ?? FragmentTextLimits.Current.WithoutMinimumLength) +
-                (candidate.Combined ? CombineInstructions : "") + "\n" + """
-                
-                Получен отзыв проверяющего. Перечитай оригинал и исправь только то, что подтверждается источником.
-                Если отзыв относится к границе, сохрани учёт и сформулируй мысли с нужными оговорками.
-                """;
+                (candidate.Combined ? CombineInstructions : "") + "\n" + PromptSupplement.RevisionFeedback.Text;
             var revised = await WithStandaloneDetails(revise)(prompt, new { fragment, draft, feedback = review.Reason }, token);
             if (Valid(revised, owned, visible, rows))
             {
@@ -509,12 +499,16 @@ internal static class NonfictionPartReading
                 "requires_definition" or "illustrates" or "contrasts" or "correlates";
     }
 
+    // Отбирает элементы, для которых сохранилось основание в исходных строках. Полученное чтение дальше
+    // используется при написании части.
     private static Reading? KeepGroundedReading(Reading? reading, int[] owned, int[] visible, NonfictionSource[] rows)
     {
         var grounded = FilterUngroundedLinks(reading, visible);
         return Valid(grounded, owned, visible, rows) ? grounded : null;
     }
 
+    // Проверяет ссылки между прочитанными элементами. Допустимые утверждения можно сохранить независимо от
+    // ошибочной связи.
     private static Reading? FilterUngroundedLinks(Reading? reading, int[] visible)
     {
         if (reading is not { Theses: not null, Links: not null }) return null;
@@ -539,8 +533,7 @@ internal static class NonfictionPartReading
         if (grounded != null) return grounded;
 
         string retry = (instructions == WindowInstructions ? prompt : readPrompt) +
-            "\nСоставь разбор с нуля по переданным строкам. " +
-            "Передай причинность в тезисах и деталях mechanism. Для самостоятельной детали используй thesis=0. Верни links пустым.";
+            PromptSupplement.RestartReading.Text;
         var fresh = await read(retry, coreOnly, token);
         var freshGrounded = KeepGroundedReading(fresh, owned, owned, rows);
         if (freshGrounded != null) return freshGrounded;
@@ -553,6 +546,7 @@ internal static class NonfictionPartReading
 
     }
 
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Извлечение · восстановление пропущенных строк")]
     internal const string MissingRowsInstruction = """
         Дополни черновик по строкам core. Context передаёт соседний текст для понимания.
         Для каждого id из core дай краткую деталь с sources=[id], thesis=0 и пояснением её роли.
@@ -562,6 +556,7 @@ internal static class NonfictionPartReading
         Верни JSON с focus, theses, details и пустым links. Все номера sources бери из core.
         """;
 
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Извлечение · восстановление структуры ответа")]
     private const string RepairInstruction = """
 
         Предыдущий объект не прошёл проверку. Сначала устрани конкретные ошибки из errors и сверяйся с fragment.

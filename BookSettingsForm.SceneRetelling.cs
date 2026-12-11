@@ -1,6 +1,8 @@
+// Отображает сохранённую карту и запускает сценовый пересказ. Выбор процента, метода и профиля
+// участвует в поиске папки конкретной редакции.
+
 using BookForm.Providers;
 using System.Collections.Concurrent;
-using System.Text.Json;
 
 namespace BookForm;
 
@@ -13,19 +15,15 @@ public partial class BookSettingsForm
     private string FictionProfileKey => UseWorkProfiles && (WorkSelection(FictionWorkRoute).Profile!=WorkModelProfile.Economy ||
         WorkSelection(FictionWorkRoute).OverridesFor(FictionWorkRoute)!=null)
         ? WorkSelection(FictionWorkRoute).Identity(FictionWorkRoute) : "";
-    string ScenePointer(BookDocument book,string mode,bool significance,string choice)=>Path.Combine(ResultStore.DefaultRoot,"books",
-        TextIndex.For(book).BookId,"chunks",SceneRetelling.Version,"selected",ResultStore.Hash(choice+significance+mode+(CompactPlanMethod?SceneRetelling.CompactMethod:"")+FictionProfileKey)+".json");
+    private SceneRunSelection SceneSelection(BookDocument book) => new(
+        Path.Combine(ResultStore.DefaultRoot,"books",TextIndex.For(book).BookId), RetellingMode,
+        SignificanceMethod, CompactPlanMethod, SceneModelChoice, FictionProfileKey);
 
     private void DisplaySceneMap(string run)
     {
         sceneMapGrid.Rows.Clear();
-        string timing=Path.Combine(run,RetellingMode,"timing.json");
-        if(File.Exists(timing))
-        {
-            using var doc=JsonDocument.Parse(ResultStore.ReadText(timing));
-            retellingSummary.Text+="\n"+string.Join(" · ",doc.RootElement.GetProperty("Seconds").EnumerateObject()
-                .Select(p=>p.Name+" "+DurationText(p.Value.GetDouble())));
-        }
+        var timings=SceneRunSelection.ReadTimings(run,RetellingMode);
+        if(timings.Count>0)retellingSummary.Text+="\n"+string.Join(" · ",timings.Select(t=>t.Key+" "+DurationText(t.Value)));
         string graph=SceneRetelling.MapPath(run,CompactPlanMethod);
         if(!File.Exists(graph))return;
         if(!retellingViews.TabPages.Contains(sceneMapTab))
@@ -43,34 +41,28 @@ public partial class BookSettingsForm
             string.Join(", ",links[s.Id].Select(l=>$"{l.Label} ({l.From} → {l.To})")));
     }
 
+    // Пока диск читается в другом потоке, пользователь может сменить книгу или схему. Перед публикацией
+    // перепроверяются ревизия, объект книги и параметры выбора.
     async Task<bool> RestoreSceneResult()
     {
         if(LoadedBook is not {} book || !SceneRetelling.Supports(RetellingMode))return false;
         int revision=retellingViewRead;
-        string mode=RetellingMode, pointer=ScenePointer(book,mode,SignificanceMethod,SceneModelChoice);
-        if(!File.Exists(pointer))return false;
-        string folder=SceneRetelling.Folder(Path.Combine(ResultStore.DefaultRoot,"books",TextIndex.For(book).BookId),SignificanceMethod,ResultStore.Read<string>(pointer),CompactPlanMethod,FictionProfileKey);
-        string path=Path.Combine(folder,mode,"result.json");
-        if(!File.Exists(path))
+        var selection = SceneSelection(book);
+        var saved = await Task.Run(selection.Restore,lifetime.Token);
+        if(saved == null || revision != retellingViewRead || !ReferenceEquals(book,LoadedBook) || selection != SceneSelection(book)) return false;
+        retellingFolder = saved.Folder;
+        if(saved.Result is not {} result)
         {
-            if(!Directory.Exists(folder))return false;
             retellingResult=null;
-            retellingFolder=folder;
-            string parts=Path.Combine(folder,mode,"parts");
-            int count=Directory.Exists(parts)?Directory.EnumerateFiles(parts,"*.json").Count():0;
-            retellingSummary.Text=$"Локальный пересказ приостановлен. Пакетов текста на диске: {count}. «Запустить» продолжит с сохранённого места.";
-            DisplaySceneMap(folder);
+            retellingSummary.Text=$"Пересказ приостановлен. Пакетов текста на диске: {saved.Parts}. «Запустить» продолжит с сохранённого места.";
+            DisplaySceneMap(saved.Folder);
             return true;
         }
-        var result=await Task.Run(()=>LibraryCatalog.ReadResult(path),lifetime.Token);
-        if(revision==retellingViewRead && ReferenceEquals(book,LoadedBook))
-        {
-            retellingFolder=folder;ShowRetelling(result);DisplaySceneMap(folder);
-            if(UseWorkProfiles && WorkSelection(FictionWorkRoute).Profile==WorkModelProfile.Quality &&
-                ResultReadiness.Ready(result) && !SceneRetelling.ActorAuditCompleted(result))
-                retellingSummary.Text+="\nНажмите «Запустить», чтобы сверить действия персонажей во всех сценах готового текста.";
-            RestoreWorkflow();
-        }
+        ShowRetelling(result);DisplaySceneMap(saved.Folder);
+        if(UseWorkProfiles && WorkSelection(FictionWorkRoute).Profile==WorkModelProfile.Quality &&
+            ResultReadiness.Ready(result) && !SceneRetelling.ActorAuditCompleted(result))
+            retellingSummary.Text+="\nНажмите «Запустить», чтобы сверить действия персонажей во всех сценах готового текста.";
+        RestoreWorkflow();
         return true;
     }
 
@@ -79,9 +71,11 @@ public partial class BookSettingsForm
         SaveSettings();
         bool significance=SignificanceMethod, compact=CompactPlanMethod;
         string choice=SceneModelChoice;
+        string embedding=EmbeddingModel;
         var route=FictionWorkRoute;
         var selection=WorkSelection(route);
         string profileKey=FictionProfileKey;
+        var runSelection=SceneSelection(book);
         using var routing=UseWorkProfiles?OpenWorkModels(route):null;
         bool auditActors=routing!=null && selection.Profile==WorkModelProfile.Quality;
         retellingRunning=true;
@@ -91,8 +85,8 @@ public partial class BookSettingsForm
             WorkflowPhase.Preparation);
         try
         {
-            if(await RestoreSceneResult() && RetellingReady(retellingResult) &&
-                (!auditActors || SceneRetelling.ActorAuditCompleted(retellingResult)))
+            if(await RestoreSceneResult() && retellingFolder is {} previousFolder &&
+                await Task.Run(()=>SceneRunSelection.CanReuse(retellingResult,auditActors,Path.Combine(previousFolder,mode)),token))
             {chunkStatus.Text="Открыт готовый пересказ из библиотеки.";return true;}
             using var http=NonfictionLocalModel.CreateClient();
             using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -110,8 +104,7 @@ public partial class BookSettingsForm
             }
             string model = overrides?.GetValueOrDefault("map") is { } map
                 ? "scene-map/" + StageModels.Resolve(map, available) : ResolveAnchor();
-            retellingFolder=SceneRetelling.Folder(Path.Combine(ResultStore.DefaultRoot,"books",TextIndex.For(book).BookId),significance,model,compact,profileKey);
-            ResultStore.Write(ScenePointer(book,mode,significance,choice),model);
+            retellingFolder=runSelection.Select(model);
             var locals=new ConcurrentDictionary<string,Lazy<NonfictionLocalModel>>();
             string ResolveLocal(string selector) => !customized && selector == WorkModelSelection.Small
                 ? model : StageModels.Resolve(selector, available);
@@ -154,7 +147,7 @@ public partial class BookSettingsForm
             try
             {
                 result=await Task.Run(()=>SceneRetelling.Run(ResultStore.DefaultRoot,book,mode,significance,model,
-                    LocalModelSettings.For(model).Streams,Ask,progress,token,compact,profileKey,stages,auditActors,WorkersFor),token);
+                    LocalModelSettings.For(model).Streams,Ask,progress,token,compact,profileKey,stages,auditActors,WorkersFor,embedding),token);
             }
             finally
             {

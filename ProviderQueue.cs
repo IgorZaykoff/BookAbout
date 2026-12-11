@@ -1,3 +1,6 @@
+// Ограничивает одновременную работу провайдера и учитывает полученные ограничения его сервиса. Очередь
+// освобождает занятое место по окончании запроса.
+
 using System.Net.Http.Headers;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -31,6 +34,8 @@ internal sealed class ProviderQueue
             await Task.Delay(100,token);
         }
     }
+    // Обновляет представление о доступной пропускной способности по ответу провайдера. Следующие ожидающие
+    // операции используют актуальные ограничения.
     internal void Observe(HttpResponseHeaders headers,int status)
     {
         lock(gate){

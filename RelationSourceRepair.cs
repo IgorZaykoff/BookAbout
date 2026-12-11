@@ -1,3 +1,6 @@
+// Проверяет направление отношения и источники, подтверждающие связь. Затронутые рёбра и их основания
+// рассматриваются вместе.
+
 using System.Text.Json;
 namespace BookForm;
 
@@ -6,6 +9,7 @@ namespace BookForm;
 public static class RelationSourceRepair
 {
     public const string Version="source-repair-v5";
+    [BookPrompt(PromptRoute.LiteraryTools, "Герои · уточнение источника связи")]
     public const string Instructions="""
 STORY_DELTA_V5 RELATION_SOURCE_REPAIR_V1
 Reconstruct ONLY the requested relationship from the supplied ORIGINAL numbered passages.

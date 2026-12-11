@@ -1,3 +1,6 @@
+// Сопоставляет имена, формы слов и признаки факта в исходном тексте. Эти проверки ограничивают
+// применение предложенных моделью изменений.
+
 using System.Text.Json;
 using System.Text.RegularExpressions;
 namespace BookForm;

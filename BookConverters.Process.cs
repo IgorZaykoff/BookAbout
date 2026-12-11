@@ -1,3 +1,6 @@
+// Запускает внешние конвертеры и управляет их временными файлами. Публикация результата отделена от
+// выполнения процесса, который может закончиться ошибкой.
+
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
@@ -23,6 +26,8 @@ internal static partial class BookConverters
     private static void Run(string tool, string[] args, string directory, CancellationToken token) =>
         RunProcess(tool, args, directory, token).GetAwaiter().GetResult();
 
+    // Дочитывает вывод внешней программы и учитывает код завершения. Диагностика ограничена по длине,
+    // чтобы ошибка утилиты не заполнила весь интерфейс.
     private static async Task RunProcess(string tool, string[] args, string directory, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();

@@ -1,3 +1,6 @@
+// Задаёт адреса и операции чтения и записи рабочих артефактов. Идентичность книги и способ публикации
+// файлов важны для безопасного продолжения обработки.
+
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -6,6 +9,8 @@ namespace BookForm;
 
 public static class ResultStore
 {
+    internal static string SettingsFolder => Environment.GetEnvironmentVariable("BOOKABOUT_SETTINGS_ROOT") is { Length: > 0 } path
+        ? Path.GetFullPath(path) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BookAbout");
     public static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
     public static string DefaultRoot => Path.GetFullPath(Environment.GetEnvironmentVariable("BOOKABOUT_DATA_ROOT") is {Length:>0} root?root:Path.Combine(AppContext.BaseDirectory,"..","data"));
     public static string Hash(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
@@ -43,6 +48,8 @@ public static class ResultStore
     }
     // Atomic replacement publishes a new file; an active reader keeps its complete old snapshot.
     // Do not allow in-place writers, which could expose a partially written document.
+    // Разрешаем замену имени файла, пока дескриптор открыт. Читатель дочитает старый снимок, а следующий
+    // читатель сможет открыть новый.
     internal static FileStream OpenRead(string path)
         => new(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete);
     public static string ReadText(string path)
@@ -75,6 +82,8 @@ public static class ResultStore
             writer.Write(text);
         });
 
+    // Временный файл создаётся рядом с назначением, чтобы публикация оставалась на том же томе. При гонке
+    // двух первых записей второй автор заменяет уже созданный файл.
     private static void AtomicWrite(string path, Action<FileStream> write)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

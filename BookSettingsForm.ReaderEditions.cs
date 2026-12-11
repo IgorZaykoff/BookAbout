@@ -1,3 +1,6 @@
+// Даёт доступ к редакциям для чтения. Выбор редакции определяет текст и связанные переходы к
+// исходнику.
+
 using Wpf = System.Windows;
 using WpfControls = System.Windows.Controls;
 

@@ -1,3 +1,6 @@
+// Определяет общий формат материалов научпопа и правила готовности результата. Адреса папок и
+// идентификаторы связывают редакцию с книгой и методом подготовки.
+
 using System.Text.RegularExpressions;
 
 namespace BookForm;
@@ -17,8 +20,7 @@ public static class Nonfiction
     public const string PartsPolicy = "c4acb682379cf95590a40a009ccdbf025092215968209ba3461e399c91b12cab";
     internal static bool HasShortReading(NonfictionDocument d) => d.Policy == Policy || d.Policy == GraphPolicy || d.Policy == PartsPolicy;
     public static string LegacyPolicy { get; } = SignificanceSession.Hash(new{Version=LegacyVersion,NonfictionProtocol.Extract,NonfictionProtocol.ExtractRescue,NonfictionProtocol.ExtractSemanticRepair,NonfictionProtocol.ExtractAudit,NonfictionProtocol.Link,NonfictionProtocol.LinkRepair,NonfictionProtocol.LinkAudit,NonfictionProtocol.Write,NonfictionProtocol.WriteAudit});
-    public static string Folder(string root,BookDocument book,string identity)=>Path.Combine(root,"books",ResultStore.BookId(book),"chunks",ResultStore.Hash((NonfictionGraphPipeline.IsGraph(identity)?PartsVersion:Version)+NonfictionSourceIndex.Fingerprint(book)),"retelling-nonfiction",ResultStore.Hash(identity+(NonfictionGraphPipeline.IsGraph(identity)?PartsPolicy:Policy)));
-    public static string RequestFolder(string root,BookDocument book,string identity)=>Path.Combine(root,"books",ResultStore.BookId(book),"nonfiction-request-cache",ResultStore.Hash(identity+Version));
+    public static string Folder(string root,BookDocument book,string identity)=>Path.Combine(root,"books",ResultStore.BookId(book),"chunks",ResultStore.Hash((NonfictionGraphPipeline.IsGraph(identity)?PartsVersion:Version)+NonfictionSourceIndex.Fingerprint(book)),"retelling-nonfiction",ResultStore.Hash(identity+(NonfictionGraphPipeline.IsGraph(identity)?PartsPolicy:Policy)+PromptCatalog.Revision(PromptRoute.ScienceTools)));
     public static string Stamp(NonfictionDocument d)=>SignificanceSession.Hash(d with{VerificationHash=""});
     internal static string RelationLabel(string kind)=>kind switch{"supports"=>"Основание","challenges"=>"Возражение","qualifies"=>"Оговорка","causes"=>"Причина","correlates"=>"Корреляция","requires_definition"=>"Определение","contrasts"=>"Сопоставление","illustrates"=>"Пример","consequence"=>"Следствие","equivalent"=>"Повтор",_=>kind};
     public static string SourceLabel(NonfictionSource s)=>(s.Component=="notes"?"Примечания, ":"")+$"абз. {s.Paragraph}, предл. {s.Sentence}";

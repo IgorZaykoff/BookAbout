@@ -1,5 +1,7 @@
+// Открывает смысловую проверку опубликованного фрагмента из ридера. Рабочая редакция подходит для
+// сравнения только при совпадении источника и состава её блоков.
+
 using RetellsMello.Fb2Reader.TwoPages;
-using System.Text.Json;
 
 namespace BookForm;
 
@@ -7,47 +9,6 @@ public partial class BookSettingsForm
 {
     readonly Button readLiterary = new() { Text = "Результат", AutoSize = true, Enabled = false };
     readonly Button editLiterary = new() { Text = "3. Литературная редактура", AutoSize = true, Enabled = false };
-    internal sealed record LiteraryReading(string Rtf, FragmentSemanticReview.Texts Texts, bool CanCheck = true);
-
-    internal static LiteraryReading? ReadLiteraryFragment(string title, string author, string writer, FragmentDrafts.Work work)
-    {
-        var fragment = FragmentThesisWorkflow.PrepareLiteraryFragment(title,author,writer,work);
-        if (fragment == null) return null;
-        var passage = fragment.Passage;
-        string id = passage.Id;
-        string original = fragment.Book.Text;
-        string? path = fragment.Paths.Concat(fragment.LegacyPaths).FirstOrDefault(File.Exists);
-        bool rejected = path==null;
-        path ??= fragment.Paths.Select(p => Path.ChangeExtension(p,"rejected.json")).FirstOrDefault(File.Exists);
-        if (path==null) return null;
-        string reason = rejected ? "Ответ отклонён по порогу объёма." : "Не удалось восстановить структуру сохранённого ответа.";
-        string raw = ResultStore.ReadText(path);
-        if (rejected)
-        {
-            var saved = JsonSerializer.Deserialize<JsonElement>(raw);
-            if (saved.ValueKind==JsonValueKind.Object && saved.TryGetProperty("Answer",out var answer))
-            {
-                if (!saved.TryGetProperty("Id",out var owner) || owner.GetString()!=id) return null;
-                raw = answer.GetString() ?? "";
-                if(saved.TryGetProperty("Reason",out var message)) reason=message.GetString() ?? reason;
-            }
-        }
-        NonfictionLiteraryPass.Reply? reply;
-        try { reply=RetellingProtocol.Parse<NonfictionLiteraryPass.Reply>(raw); }
-        catch (JsonException) { reply=null; }
-        var arranged = ReaderThesisLayout.Blocks(passage).ToArray();
-        string before = string.Join("\n\n", arranged.Select(x => x.Block.Text));
-        if (reply?.Blocks==null || reply.Blocks.Any(b=>b==null || string.IsNullOrWhiteSpace(b.Id) || string.IsNullOrWhiteSpace(b.Text)) ||
-            reply.Blocks.Length!=arranged.Length || !reply.Blocks.Select(b=>b.Id).ToHashSet().SetEquals(arranged.Select(x=>x.Block.Id)))
-            return new(NonfictionReaderForm.FormatBlocks([("", "context",reason+"\n\n"+raw)]),new(original,before,raw),false);
-        var text = reply.Blocks.ToDictionary(b => b.Id,b => b.Text);
-        var byId = arranged.ToDictionary(x => x.Block.Id);
-        var published = reply.Order is { } order && order.Length == byId.Count && byId.Keys.ToHashSet().SetEquals(order)
-            ? order.Select(id => byId[id]) : arranged;
-        var blocks = published.Select(x => (x.Group,Role:x.Block.DetailRole ?? x.Block.Kind,Text:text[x.Block.Id])).ToArray();
-        var displayed = rejected ? blocks.Prepend(("", "context", reason)).ToArray() : blocks;
-        return new(NonfictionReaderForm.FormatBlocks(displayed),new(original,before,string.Join("\n\n",blocks.Select(x => x.Text))));
-    }
 
     static void EnablePublishedReview(MainWindow reader, LibraryVariant variant, NonfictionDocument document)
     {

@@ -1,3 +1,6 @@
+// Связывает абзацы и страницы двух панелей. При переходе координаты пересчитываются через индекс
+// источников после разметки страниц.
+
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Input;
@@ -17,7 +20,11 @@ public partial class MainWindow
     public string? LastSynchronizationTarget {get;private set;}
     public string? LastOpenError {get;private set;}
     public int CurrentPage(ReaderSide side)=>(side==ReaderSide.Left?_left:_right).Viewer.MasterPageNumber;
+    // Синхронизация оперирует абзацами отображённого документа. Порядок обхода должен совпадать с
+    // направлением чтения.
     private static IEnumerable<Paragraph> Paragraphs(BlockCollection blocks){foreach(var b in blocks){if(b is Paragraph p)yield return p;else if(b is Section section){foreach(var p2 in Paragraphs(section.Blocks))yield return p2;}else if(b is Table table){foreach(var row in table.RowGroups.SelectMany(g=>g.Rows))foreach(var cell in row.Cells)foreach(var p3 in Paragraphs(cell.Blocks))yield return p3;}}}
+    // Готовит соответствие отображённых элементов адресам оригинала. После новой пагинации индекс
+    // используется для навигации в обе стороны.
     private void BuildSynchronizationIndex(){
         toLeft.Clear();toRight.Clear();synchronizedPages.Clear();
         leftOrder=_left.Viewer.Document is FlowDocument left?Paragraphs(left.Blocks).ToArray():[];

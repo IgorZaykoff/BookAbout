@@ -1,7 +1,12 @@
+// Удаляет выбранную книгу или версию с проверкой принадлежности путей библиотеке. Изменения файлов
+// согласуются с обновлением каталога.
+
 namespace BookForm;
 
 public static partial class LibraryCatalog
 {
+    // Проверяет идентификатор перед построением библиотечного пути. Это важно при удалении записи,
+    // прочитанной с диска.
     static string CheckedId(string? id)=>id is {Length:64}&&id.All(c=>char.IsAsciiHexDigit(c))?id:throw new InvalidDataException("Неверный идентификатор библиотеки.");
     static string RemovedPath(string root,string id)=>Path.Combine(root,"library","removed",CheckedId(id)+".json");
     static bool IsRemoved(string root,string id)=>File.Exists(RemovedPath(root,id));

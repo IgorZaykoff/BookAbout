@@ -1,3 +1,6 @@
+// Сопоставляет варианты абзаца с их смысловым покрытием и замечаниями. Выбор текста учитывает полноту,
+// а затем применимость к целевому объёму.
+
 using System.Text.Json;
 using System.Text.RegularExpressions;
 namespace BookForm;

@@ -1,3 +1,6 @@
+// Ведёт журнал основных извлечений и проверок персонажей. Воспроизведение восстанавливает порядок
+// изменений графа без новой генерации.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -58,6 +61,8 @@ public sealed class StoryJournal
         Append(new(events.Count + 1L, key, "review", null, fresh)); return true;
     }
 
+    // Воспроизводит ранее зафиксированные изменения в порядке журнала. Новое обращение к модели для уже
+    // принятого изменения не требуется.
     public KinshipGraph Replay(KinshipGraph seed, BookDocument book, IReadOnlyList<TextChunk> chunks, KinshipDictionary dictionary)
     {
         var reserved=LegacyBindings();

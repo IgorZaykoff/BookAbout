@@ -1,3 +1,6 @@
+// Связывает представления графа персонажей и графа событий. При смене выбранного объекта обновляет
+// таблицу связанных объектов.
+
 namespace BookForm;
 
 // Read-only navigation between saved graph layers. Matching always uses stable IDs.

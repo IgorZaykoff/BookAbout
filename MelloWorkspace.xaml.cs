@@ -1,3 +1,6 @@
+// Превращает состояние библиотеки, выбранной книги и операции в представление WPF. Здесь форматируются
+// объём, время и затраты для рабочих экранов.
+
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;

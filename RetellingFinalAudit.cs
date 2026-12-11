@@ -1,3 +1,6 @@
+// Проверяет готовый текст по окнам и по дальним связям событий. Последовательная память окна и
+// независимые проверки имеют разные требования к порядку выполнения.
+
 using System.Text.Json;
 namespace BookForm;
 
@@ -5,6 +8,8 @@ public static class RetellingFinalAudit
 {
     public const string EvidenceVersion="whole-paragraphs-v1";
     sealed record Passage(int Number,string Text,int Offset=0);
+    // Окна связного текста обрабатываются с последовательной памятью. Дальние независимые отношения можно
+    // проверять параллельно и затем собрать в общий отчёт.
     public static async Task<RetellingIntegrityReport> Run(RetellingResult result,NarrativeObligation[] obligations,string folder,
         Func<string,string,object,Task<string>> request,CancellationToken token,IProgress<ProcessingProgress>? progress,Action<RetellingIntegrityReport>? updated=null,int parallelism=1)
     {

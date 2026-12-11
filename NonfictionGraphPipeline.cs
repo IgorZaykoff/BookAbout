@@ -1,3 +1,6 @@
+// Проводит книгу через стадии от индекса оригинала до готового изложения. Сохранённые материалы
+// открываются по этапам, включая остановку по денежному лимиту.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -21,6 +24,7 @@ internal static class NonfictionGraphPipeline
         internal bool BlockDrafts { get; init; }
     }
 
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Написание · стиль изложения научпопа")]
     internal const string LiteraryStyle = """
 
         Пиши тезисы ясным, хорошим литературным языком. Каждый тезис — самостоятельное утверждение, которое
@@ -31,6 +35,8 @@ internal static class NonfictionGraphPipeline
         когда она помогает понять тезис. Пример, довод и оговорку формулируй отдельными деталями со своими опорами.
         """;
 
+    // Передаёт управление стадиям по порядку и возвращает состояние остановившейся книги. Это даёт
+    // вызывающему коду возможность показать причину и продолжить позже.
     internal static async Task<RetellingResult> RunAll(string root, BookDocument book, string identity, decimal limit,
         NonfictionGraphModels.Generate? generate, CancellationToken token, Preparation preparation,
         Action<RetellingResult>? updated = null, IProgress<ProcessingProgress>? progress = null,
@@ -39,6 +45,8 @@ internal static class NonfictionGraphPipeline
         RetellingResult? result = null;
         foreach (var stage in Enum.GetValues<NonfictionWorkStage>())
         {
+            // Финальная литературная редактура зависит от параметров запуска. Порядок остальных снимков
+            // сохраняется при обоих вариантах.
             if(stage==NonfictionWorkStage.Literary && !preparation.FinalLiterary)continue;
             token.ThrowIfCancellationRequested();
             stageChanged?.Invoke(stage);
@@ -50,6 +58,8 @@ internal static class NonfictionGraphPipeline
                 ? await NonfictionLiteraryPass.Run(root,book,identity,limit,generate,token,preparation,result!,updated,detail)
                 : await Run(root, book, identity, limit, generate, token, null, updated, preparation, stage, detail);
             if (result.Nonfiction?.LiteraryPolicy == NonfictionUnchecked.Policy) return result;
+            // Стадия может вернуть пригодный частичный результат вместе с причиной остановки. В этом состоянии
+            // переход к следующей стадии был бы преждевременным.
             if (result.Nonfiction?.GraphRun?.RunStatus is { StopCode: not null } stopped)
             {
                 progress?.Report(new(stopped.Summary, 0, 0) { Step = stage.ToString() });
@@ -63,6 +73,8 @@ internal static class NonfictionGraphPipeline
         return result!;
     }
 
+    // Различает чтение готового этапа и выполнение отсутствующей работы. Снимок стадии содержит данные для
+    // открытия материала рядом с оригиналом.
     internal static async Task<RetellingResult> Run(string root, BookDocument book, string identity, decimal limit,
         NonfictionGraphModels.Generate? generate, CancellationToken token, IProgress<string>? progress = null,
         Action<RetellingResult>? updated = null, Preparation? preparation = null, NonfictionWorkStage? stage = null,
@@ -155,6 +167,8 @@ internal static class NonfictionGraphPipeline
         PartPlan? reusablePlan = File.Exists(planPath) ? ResultStore.Read<PartPlan>(planPath) : null;
         bool Compatible(PartPlan? plan) => plan?.Inputs == inputs &&
             plan.Parts.SelectMany(p => p.Sources).SequenceEqual(sources.Select(s => s.Id));
+        // При смене исполнителя проверяем ранее подготовленные границы. Совместимый план позволяет продолжать
+        // с той же разбивкой и адресами оригинала.
         if (stage == NonfictionWorkStage.Parts && lunaFolder != null &&
             !new[] { Path.Combine(folder, "working", "drafts"), Path.Combine(folder, "parts") }
                 .Any(d => Directory.Exists(d) && Directory.EnumerateFiles(d, "*.json").Any()))
@@ -273,6 +287,8 @@ internal static class NonfictionGraphPipeline
                 }
             }
             checkpoints.Add(part.Part.Id, stage == NonfictionWorkStage.Draft ? draft : checkpoint);
+            // Готовый черновик и завершённая проверка хранятся отдельно. Для продолжения написания достаточно
+            // первого, для публикации нужны данные проверки.
             if (stage == NonfictionWorkStage.Draft && File.Exists(draft))
             {
                 var candidate = ResultStore.Read<NonfictionPartReading.Candidate>(draft);
@@ -369,6 +385,8 @@ internal static class NonfictionGraphPipeline
             { Revision = RevisionKey(key, writer), Prompt = literary ? NonfictionPartAudit.DoubtPrompt : NonfictionPartAudit.Prompt });
         string RevisionPath(string key) => Path.Combine(folder, "working", "revisions", RevisionKey(key) + ".json");
 
+        // Задания относятся к конкретным частям плана. По окончании их тексты собираются по принадлежности к
+        // части, независимо от порядка готовности.
         async Task DraftInParallel(int workers)
         {
             if (Volatile.Read(ref localUnavailable)) return;
@@ -561,6 +579,8 @@ internal static class NonfictionGraphPipeline
         Task<NonfictionPartReading.Reading?> Revise(string prompt, object data, CancellationToken ct) =>
             Ask<NonfictionPartReading.Reading>(literary ? prompt + LiteraryStyle : prompt, data, 3500, "nf-review", ct);
 
+        // Сомнение модели относится к конкретной части изложения. Сохраняем его вместе с материалом, по
+        // которому читатель сможет проверить спорное место.
         async Task<NonfictionPartReading.Verification> NoteDoubts(NonfictionParts.Input part,
             NonfictionPartReading.Candidate candidate, CancellationToken ct)
         {

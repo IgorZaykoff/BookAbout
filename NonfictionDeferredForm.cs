@@ -1,3 +1,6 @@
+// Показывает отложенные элементы обработки научпопа. Пользователь может изучить сохранившийся материал
+// после остановки.
+
 namespace BookForm;
 
 internal sealed class NonfictionDeferredForm : Form

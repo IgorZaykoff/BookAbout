@@ -1,3 +1,6 @@
+// Организует общий смысловой разбор уже извлечённых событий. Сохранённые результаты отдельных запросов
+// позволяют повторно открыть разбор.
+
 using System.Text.Encodings.Web;
 using System.Text.Json;
 namespace BookForm;
@@ -66,7 +69,7 @@ public static class EventUnderstanding
             if (!values.Any(u => u.Id.StartsWith("d", StringComparison.Ordinal))) return Input(values);
             var input = JsonSerializer.SerializeToElement(Input(values), Json).EnumerateObject()
                 .ToDictionary(p => p.Name, p => (object?)p.Value.Clone());
-            input["referenceRules"] = "Unit IDs identify summaries, NEVER events. For eventIds use only event IDs from referenceCatalog. Titles identify the original observations; summaries may omit or distort them. Do not guess an association. Use an empty eventIds array for a general conclusion if no specific event supports it.";
+            input["referenceRules"] = PromptSupplement.EventIds.Text;
             input["referenceCatalog"] = values.Select(u => new { unitId = u.Id,
                 events = u.Works.SelectMany(w => workEvents[w]).Distinct().Select(id => new {
                     id, title = events[id].Title,
@@ -78,16 +81,27 @@ public static class EventUnderstanding
         while (synthesisTokens > limit)
         {
             int previousTokens = synthesisTokens;
-            // Keep the legacy digest grouping stable so existing paid responses remain reusable.
-            // The receiving synthesis/merge stages use their full available context.
+            // Allocate the existing total allowance across the spans before generation.
             int digestLimit = Math.Min(StoryProtocol.InputLimit, await InputLimit(EventUnderstandingProtocol.Digest));
             progress?.Report("События: общий обзор всех частей книги; сжатие сохранённых наблюдений.");
             var groups = new List<Unit[]>();
+            string DigestInput(Unit[] units,int target)
+            {
+                var fields=JsonSerializer.SerializeToElement(Input(units),Json).EnumerateObject()
+                    .ToDictionary(f=>f.Name,f=>(object)f.Value.Clone());
+                fields["targetCharacters"]=target;
+                return Serialize(fields);
+            }
             try { await Partition(units); }
             catch (StoryBudgetException) { break; } // The receiver can split inside a single oversized unit.
-            units = await ParallelWork.Map(groups, llm.Parallelism, async group =>
+            var density=groups.Select(g=>g.SelectMany(u=>u.Works).SelectMany(w=>workEvents[w]).Distinct().Count()/
+                (double)Math.Max(1,g.Sum(u=>u.Works.Length))).ToArray();
+            var budgets=ReadingEvidence.DigestBudgets(density);
+            var assignments=groups.Select((group,i)=>(group,budget:budgets[i])).ToArray();
+            units = await ParallelWork.Map(assignments, llm.Parallelism, async assignment =>
             {
-                string input = Serialize(Input(group));
+                var (group,budget)=assignment;
+                string input = DigestInput(group,budget);
                 string raw = await Request(EventUnderstandingProtocol.Digest, input);
                 var digest = Parse<EventUnderstandingDigest>(raw);
                 using var response = JsonDocument.Parse(raw);
@@ -110,8 +124,9 @@ public static class EventUnderstanding
 
             async Task Partition(Unit[] part)
             {
-                if (await llm.CountAsync(EventUnderstandingProtocol.Digest, Serialize(Input(part)), token) <= digestLimit) { groups.Add(part); return; }
-                if (part.Length <= 1) throw new StoryBudgetException(await llm.CountAsync(EventUnderstandingProtocol.Digest, Serialize(Input(part)), token), digestLimit);
+                int inputTokens=await llm.CountAsync(EventUnderstandingProtocol.Digest,DigestInput(part,4800),token);
+                if (inputTokens <= digestLimit) { groups.Add(part); return; }
+                if (part.Length <= 1) throw new StoryBudgetException(inputTokens,digestLimit);
                 int middle = part.Length / 2; await Partition(part[..middle]); await Partition(part[middle..]);
             }
         }

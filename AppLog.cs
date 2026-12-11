@@ -1,3 +1,6 @@
+// Формирует диагностические записи. Удаление секретов из сообщений важно также для исключений
+// провайдера, поскольку в них может оказаться содержимое HTTP-ошибки.
+
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;

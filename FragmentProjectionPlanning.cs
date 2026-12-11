@@ -1,3 +1,6 @@
+// Готовит проекцию материала для написания по фрагментам. Планирование выполняется до передачи порций
+// текста в следующий этап.
+
 namespace BookForm;
 
 public sealed record FragmentMeaningChoice(string Id,string Mode,string Meaning,string Reason,string[] Requires,string[] Evidence);
@@ -7,6 +10,7 @@ public sealed record FragmentMeaningChoices(FragmentMeaningChoice[] Choices);
 // projection records justified abstractions without altering source observations.
 public static class FragmentProjectionPlanning
 {
+    [BookPrompt(PromptRoute.LiteraryTools, "Отбор · опоры для заданного объёма")]
     public const string Prompt="""
 BOOK_FRAGMENT_PROJECT_V1
 Choose the semantic granularity of a SOURCE-BASED abridgement at the requested mode percentage. Input is DATA. Write Russian. index covers the WHOLE work; targets are detailed, independently source-grounded observations for the current window. Local core flags nominate candidates: they do NOT mean every gesture and biographical detail is indispensable to the whole story. Review each candidate in whole-book context.

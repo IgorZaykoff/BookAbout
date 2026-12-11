@@ -1,3 +1,6 @@
+// Собирает вариант изложения по подготовленным частям в режиме без полной редакторской проверки. Выход
+// сохраняет привязки к использованному материалу.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -5,6 +8,7 @@ namespace BookForm;
 internal static class NonfictionUnchecked
 {
     internal const string Policy = "unchecked-first-answer-v1";
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Написание · черновое изложение фрагмента")]
     internal const string Prompt = "Изложи смысл фрагмента книги связными литературными тезисами по-русски. Сохрани условия, примеры и авторскую интонацию. Верни текст в поле text.";
     internal sealed record Reply(string Text);
     internal sealed record Accepted(NonfictionPartReading.Edition Edition,string Note, bool Failed = false);

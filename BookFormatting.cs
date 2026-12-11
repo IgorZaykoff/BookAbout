@@ -1,3 +1,6 @@
+// Переносит разметку исходных элементов в RTF. Текстовые символы экранируются отдельно от управляющих
+// последовательностей форматирования.
+
 using System.Text;
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;

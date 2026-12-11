@@ -1,3 +1,6 @@
+// Определяет данные облачного обмена, ошибки получения ответа и формат артефактов запроса. Код
+// восстановления использует эти типы для различения причин остановки.
+
 using System.Net;
 using System.Net.Http;
 using System.Text.Encodings.Web;
@@ -8,7 +11,11 @@ namespace BookForm.Providers;
 
 // Compatibility types for the provider client ported from BookAbout_old_ver (28bc920).
 public sealed record ModelInfo(string Key,string Name,string? InstanceId,int? Context,int Parallel=1,bool SupportsReasoningOff=false,string Provider="lmstudio");
-public sealed record ModelReply(string Text,int InputTokens,int OutputTokens,int ReasoningTokens,bool Truncated=false) { public int CachedInputTokens {get;init;} }
+public sealed record ModelReply(string Text,int InputTokens,int OutputTokens,int ReasoningTokens,bool Truncated=false)
+{
+    public int CachedInputTokens {get;init;}
+    public string? ReportedModel {get;init;}
+}
 public sealed record ProgressInfo(string Stage,string Message,int ActiveRequests=-1)
 {
     public int? OutputCharacters { get; init; }

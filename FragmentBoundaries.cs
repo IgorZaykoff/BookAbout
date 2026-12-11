@@ -1,3 +1,6 @@
+// Готовит границы фрагментов и материал для их пересмотра. Принятые изменения должны сохранять порядок
+// оригинала, поскольку по этим границам строятся черновики и граф.
+
 using System.Text.Json;
 namespace BookForm;
 
@@ -7,6 +10,7 @@ internal static class FragmentBoundaries
     internal sealed record Plan(Fragment[] Initial,Fragment[] Final,string[] Reasons,double[] Scores);
     internal sealed record Saved(Plan Plan, bool Complete);
     internal sealed record Cache(string Folder,string Baseline,string Final);
+    [BookPrompt(PromptRoute.Graph | PromptRoute.Fragments, "Подготовка · выбор границы между абзацами")]
     internal const string ReviewPrompt = """
         Ты редактор научно-популярной книги. Прочитай оба соседних фрагмента целиком, проследи ход мысли.
         left и right — полный текст левого и правого фрагментов по абзацам. number — номер абзаца в книге.
@@ -63,7 +67,7 @@ internal static class FragmentBoundaries
         return plan.Final;
     }
 
-    internal static string GraphPolicy => "graph-fragments-v1|" + ResultStore.Hash(ReviewPrompt);
+    internal static string GraphPolicy => "graph-fragments-v1|" + ResultStore.Hash(PromptCatalog.Render(ReviewPrompt));
 
     internal static string ReviewInput(string text, TextParagraph[] paragraphs, int left, int seam, int right, int[] options)
     {
@@ -145,7 +149,7 @@ internal static class FragmentBoundaries
         // Earlier plans used 500 characters per side. Individual Gemma replies are keyed by their full input.
         string windowSuffix = windowSize == 500 ? "" : $"-window-{windowSize}";
         string baseline = Path.Combine(folder, $"embedding{windowSuffix}.json");
-        string final = Path.Combine(folder, $"reviewed-full-{ResultStore.Hash(ReviewPrompt)}{windowSuffix}.json");
+        string final = Path.Combine(folder, $"reviewed-full-{ResultStore.Hash(PromptCatalog.Render(ReviewPrompt))}{windowSuffix}.json");
         return new(folder,baseline,final);
     }
     static Fragment[] Ranges(TextParagraph[] p,int[] cuts)=>Enumerable.Range(0,cuts.Length-1)
@@ -218,7 +222,7 @@ internal static class FragmentBoundaries
             else
             {
                 string payload=ReviewInput(text,p,left,here,right,options);
-                string cache=Path.Combine(location.Folder,ResultStore.Hash(ReviewPrompt+payload)+".json");
+                string cache=Path.Combine(location.Folder,ResultStore.Hash(PromptCatalog.Render(ReviewPrompt)+payload)+".json");
                 try
                 {
                     NonfictionParts.BoundaryMove choice;

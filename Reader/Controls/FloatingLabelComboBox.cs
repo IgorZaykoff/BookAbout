@@ -1,3 +1,6 @@
+// Реализует плавающую подпись для выпадающего списка WPF. Её состояние пересчитывается при выборе
+// элемента и смене фокуса.
+
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;

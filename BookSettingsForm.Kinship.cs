@@ -1,3 +1,6 @@
+// Показывает персонажей, их упоминания и отношения. При восстановлении проверяются книга, поставщик и
+// модель, чтобы чужой граф не появился в текущем окне.
+
 using System.Net.Http;
 using System.Text.Json;
 using System.Diagnostics;
@@ -291,6 +294,8 @@ public partial class BookSettingsForm
         ShowKinshipCitations(relation.Evidence, relation.Explanation + "\n" + relation.NarrativeTime);
     }
 
+    // Показывает исходные места, подтверждающие выбранную связь. Цитаты отображаются в контексте
+    // соответствующей карточки персонажа.
     private void ShowKinshipCitations(IEnumerable<KinshipCitation> citations, string explanation)
     {
         evidenceGrid.Rows.Clear(); selectedEvidenceExplanation = explanation.ReplaceLineEndings(Environment.NewLine); evidenceDetails.Text = selectedEvidenceExplanation;
@@ -334,6 +339,8 @@ public partial class BookSettingsForm
         RefreshGraphSources();
     }
 
+    // Последовательно восстанавливает граф и связанные с ним представления. Прежде чем применять
+    // прочитанное, сопоставляет запрос с текущим выбором формы.
     private async Task RestoreKinshipView(BookDocument book)
     {
         ResetKinshipView();

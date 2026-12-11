@@ -1,3 +1,6 @@
+// Восстанавливает состояние выбранного художественного маршрута. Одновременно могут завершаться
+// несколько чтений с диска, поэтому публикация результата учитывает смену выбора.
+
 using System.Diagnostics;
 using System.Net.Http;
 using System.Text.Json;
@@ -67,6 +70,8 @@ public partial class BookSettingsForm
     }
     private void ClearRetelling(){updatingRetelling=true;try{createRetelling.Text=RetellingMode==Nonfiction.Mode?"Запустить всё":"Запустить";retellingText.Clear();retellingParts.Rows.Clear();retellingIssues.Rows.Clear();retellingSources.Rows.Clear();retellingParagraphRanges.Clear();ClearSignificanceViews();retellingViews.TabPages.Remove(sceneMapTab);retellingSummary.Text="Выберите результат обработки и нажмите «Запустить». Необходимые этапы выполнятся автоматически; сохранённые результаты будут использованы.";}finally{updatingRetelling=false;}}
     private void RestoreRetelling()=>ViewRestoration=RestoreRetellingAsync();
+    // Чтение сценовой редакции выполняется по её собственному указателю. Архивный полный план не
+    // подставляется как результат сжатого маршрута.
     private async Task RestoreRetellingAsync()
     {
         if(retellingRunning)return;ResetRetellingView();RestoreWorkflow();PaintFictionModels();
@@ -106,6 +111,8 @@ public partial class BookSettingsForm
         }catch(Exception ex)when(ex is IOException or InvalidDataException or JsonException or UnauthorizedAccessException or OperationCanceledException or InvalidOperationException or KeyNotFoundException){if(!Current())return;AppLog.Write("retelling.restore.failed",error:ex);retellingSummary.Text="Не удалось восстановить пересказ: "+AppLog.Redact(ex.Message);}
         finally{if(Current()){createRetelling.Enabled=LoadedBook!=null&&!pipelineRunning&&!bookLoading&&!chunkRunning&&!kinshipRunning&&!eventRunning&&!retellingRunning&&!refreshing;RestoreWorkflow();}}
     }
+    // Текст может быть сохранён при незавершённой проверке, после неё с замечаниями или после смены
+    // правил. Следующая команда зависит от этого состояния.
     private void ShowRetelling(RetellingResult result)
     {
         if(result.Mode!=RetellingMode)return;

@@ -1,3 +1,5 @@
+<!-- Общие ресурсы рабочего стола задают внешний вид карточек и интерактивных состояний. Имена ресурсов используются разными экранами Mello. -->
+
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:BookForm">
   <ResourceDictionary.MergedDictionaries>
     <ResourceDictionary Source="pack://application:,,,/Mello.Controls;component/Themes/MelloTheme.xaml" />

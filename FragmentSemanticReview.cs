@@ -1,3 +1,6 @@
+// Сопоставляет смысл переработки с оригиналом. Материальные изменения факта, роли или оговорки служат
+// основанием для редакторского замечания.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -8,6 +11,7 @@ internal static class FragmentSemanticReview
     internal sealed record Finding(string OriginalQuote, string RetellingQuote, string Explanation);
     private sealed record Reply(Finding[] Findings);
 
+    [BookPrompt(PromptRoute.Fragments, "Проверка · смысловая точность тезисов")]
     internal const string Prompt = """
         Сопоставь готовый литературный пересказ одного фрагмента с его оригиналом.
         Если передана принятая правка, используй её для определения отобранных тезисов.
@@ -18,6 +22,8 @@ internal static class FragmentSemanticReview
         При полном пропуске мысли оставь retellingQuote пустой. Если расхождений не обнаружил, верни пустой массив.
         """;
 
+    // Подаёт на смысловую проверку исходный и обработанный материал. Замечание читается в контексте этой
+    // пары, включая доступную предыдущую редакцию.
     internal static async Task<string> Check(Texts texts, CancellationToken token)
     {
         string writer = await NonfictionLocalModel.ResolveWriter(token);

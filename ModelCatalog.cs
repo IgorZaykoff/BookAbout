@@ -1,3 +1,6 @@
+// Читает каталоги моделей, нормализует ID и отделяет языковые модели от эмбеддеров. Получение списка
+// не требует запуска генерации.
+
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -7,6 +10,7 @@ namespace BookForm;
 
 public sealed record ModelOption(string Id, string Name, int? Context=null, bool IsEmbedding=false)
 {
+    public string? Architecture {get;init;}
     public override string ToString() => Name;
 }
 public sealed record LocalModels(ModelOption[] Language, ModelOption[] Embedding);
@@ -19,7 +23,8 @@ public sealed class ModelCatalog(HttpClient http)
         var models = Array(json.RootElement, "models");
         ModelOption[] Select(string type) => models.Where(m => String(m, "type") == type)
             .Select(m => new ModelOption(Required(m, "key"), String(m, "display_name") ?? Required(m, "key"),
-                m.TryGetProperty("max_context_length", out var size) && size.TryGetInt32(out var limit) ? limit : null, type == "embedding"))
+                m.TryGetProperty("max_context_length", out var size) && size.TryGetInt32(out var limit) ? limit : null, type == "embedding")
+                {Architecture=String(m,"architecture")})
             .DistinctBy(m => m.Id).OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToArray();
         return new(Select("llm"), Select("embedding"));
     }
@@ -52,11 +57,6 @@ public sealed class ModelCatalog(HttpClient http)
             .Select(model => Required(model, "id")).Distinct(StringComparer.Ordinal)
             .Order(StringComparer.OrdinalIgnoreCase).Select(id => new ModelOption(id, id)).ToArray();
 
-    // /models does not supply modality information; exclude known non-text families.
-    internal static bool IsTextModel(string id)
-    {
-        return Providers.CloudModelClient.IsTextGpt(id);
-    }
 
     private async Task<JsonDocument> Get(string url, string? key, CancellationToken token)
     {

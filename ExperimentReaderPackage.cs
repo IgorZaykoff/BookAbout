@@ -1,3 +1,6 @@
+// Собирает пакет чтения из результата графовых тезисов. Внутри сохраняется соответствие между текстом
+// тезиса и оригиналом.
+
 namespace BookForm;
 
 internal static class ExperimentReaderPackage

@@ -1,3 +1,6 @@
+// Собирает FB2 с текстом, примечаниями и обложкой. Идентификаторы ссылок в переносимом документе
+// служат для переходов между переработкой и оригиналом.
+
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;

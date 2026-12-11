@@ -1,3 +1,6 @@
+// Готовит карту сцен по последовательным участкам исходника. В дальнейшем номера сцен служат общим
+// адресом для плана, написания и проверки.
+
 using System.Text.RegularExpressions;
 using System.Text.Json;
 
@@ -12,6 +15,7 @@ internal sealed record SceneNote(int Id, string Event, string[] Actors, string T
 {
     public string[] EventIds {get;init;}=[];
     public int CauseId {get;init;}
+    public int SetupId {get;init;}
     public string? Perspective { get; init; }
     public string[] Aliases {get;init;}=[];
 }
@@ -139,6 +143,7 @@ internal static partial class SceneMapping
                     aliases.TryAdd(pair[0],pair[1]);
             }
             if(known.Contains(note.CauseId))links.Add(new(note.CauseId,note.Id,"причина","Причина события"));
+            if(known.Contains(note.SetupId))links.Add(new(note.SetupId,note.Id,"завязка","Ранняя деталь получает продолжение"));
             known.Add(note.Id);
             void Link(string kind,string label)
             {

@@ -1,3 +1,6 @@
+// Описывает отложенный фрагмент с данными для его последующего разбора. Запись используется при
+// представлении незавершённой работы.
+
 namespace BookForm;
 
 public sealed record NonfictionDeferredFragment(string PartId, string Stage, string Section,

@@ -1,8 +1,13 @@
+// Связывает шесть этапов графовых тезисов с рабочей вкладкой. Доступность кнопок зависит от
+// сохранённых исходных данных и текущего состояния операции.
+
 namespace BookForm;
 
 public partial class BookSettingsForm
 {
     private CancellationTokenSource? experimentRun;
+    // Кнопки этапов используют общую папку текущего графа. Изменение выбора и фоновое завершение должны
+    // обновлять доступность дальнейших действий для одной книги.
     private void InitializeGraphTheses(Control host)
     {
         var right = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new(4), ColumnCount = 1, RowCount = 6 };
@@ -142,6 +147,8 @@ public partial class BookSettingsForm
             return LoadedBook is { } book && !string.IsNullOrWhiteSpace(text)
                 ? GraphThesisWorkflow.Folder(Options(book, text)) : null;
         }
+        // Отчёт стадии учитывает сохранённый журнал этой книги. Текущие запросы и накопленная история
+        // попадают в разные показатели интерфейса.
         void ShowCost(string? folder, bool luna, bool capture = false)
         {
             try
@@ -183,6 +190,8 @@ public partial class BookSettingsForm
         string? loadedPreview = null;
         string? illustrationGraph = null;
         bool restoringIllustrations = false;
+        // Пересчитываем доступность запуска и чтения после смены этапа. Источник истины здесь — фактически
+        // сохранённые материалы выбранного графа.
         void RefreshRun()
         {
             run.Enabled = !ThesisWorkspaceBusy && !bookLoading && (UseWorkProfiles || thesisChoices[(int)ThesisMethod.Graph].Model.Length != 0)
@@ -206,6 +215,7 @@ public partial class BookSettingsForm
                     finally { restoringIllustrations = false; }
                 }
                 structureRun.Enabled = graph != null;
+                // При возвращении на вкладку можно обнаружить готовый граф на диске. Показываем его в контексте выбранного плана.
                 if (graph == null && graphRun.Enabled && mainTabs.SelectedTab == boundaryPage &&
                     CurrentThesisMethod == ThesisMethod.Graph && loadedPreview != folder)
                 {
@@ -231,6 +241,7 @@ public partial class BookSettingsForm
                         loadedPreview = planFile;
                     }
                 }
+                // Возможность читать результат восстанавливается отдельно от таблицы промежуточного графа.
                 if (readTarget == null && folder != null && mainTabs.SelectedTab == boundaryPage && CurrentThesisMethod == ThesisMethod.Graph)
                     readTarget = ReadOriginalEdition(folder);
                 readExperiment.Text = readTarget is { OriginalEdition: true } ? "Читать результат по исходной редакции" : "Читать результат";
@@ -440,6 +451,8 @@ public partial class BookSettingsForm
 
         Task<bool> ProcessGraph(CancellationToken batch) => Execute(null, batch);
 
+        // Один обработчик обслуживает отдельную кнопку стадии и пакетный запуск. Переданный токен позволяет
+        // дочерней стадии работать в составе своего пакета.
         async Task<bool> Execute(int? manualStage, CancellationToken batch = default)
         {
             Button[] buttons = [run, graphRun, structureRun, planRun, writeRun, reviewRun];

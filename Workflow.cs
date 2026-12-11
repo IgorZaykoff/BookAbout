@@ -1,3 +1,6 @@
+// Описывает переходы рабочего процесса и восстановление его состояния. Причина остановки и запрошенное
+// действие участвуют в выборе следующего шага.
+
 namespace BookForm;
 
 public enum WorkflowPhase { Book, Preparation, Characters, Events, Selection, Writing, Verification, Ready }

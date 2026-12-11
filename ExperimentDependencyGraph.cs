@@ -1,3 +1,6 @@
+// Строит зависимости между извлечёнными узлами. Для ребра проверяется, можно ли связать его концы с
+// имеющимися карточками.
+
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -6,6 +9,7 @@ namespace BookForm;
 internal static class ExperimentDependencyGraph
 {
     private const string Policy = "dependencies-v1";
+    [BookPrompt(PromptRoute.Graph, "2. Граф · выделение узлов фрагмента")]
     private const string Extract = """
         Построй локальный граф объяснения по данному окну оригинала. Выдели важные
         шаги: определение, наблюдение, допущение, гипотеза, вывод, возражение,
@@ -20,6 +24,7 @@ internal static class ExperimentDependencyGraph
         {"nodes":[{"id":"n1","kind":"вывод","text":"","voice":"","conditions":"","entities":[1],"quote":""}],
         "edges":[{"from":"n1","needs":"n2","kind":"посылка","reason":"","quote":""}]}.
         """;
+    [BookPrompt(PromptRoute.Graph, "2. Граф · связи между фрагментами")]
     private const string Connect = """
         Найди зависимости между шагами из разных фрагментов. Поле from указывает шаг,
         а needs — его необходимую опору из предыдущего контекста.
@@ -212,6 +217,8 @@ internal static class ExperimentDependencyGraph
 
     private static object Card(Node n) => new { n.Id, n.Text, n.Voice, n.Conditions, quote = n.Evidence.Quote };
 
+    // Сопоставляет предлагаемую связь с данными извлечённых узлов. На этой границе модельное предположение
+    // становится элементом рабочего графа.
     private static Window Ground(Draft draft, string source, int start, string number, ExperimentEntities.Entity[] entities)
     {
         if (draft.Nodes == null) throw new InvalidDataException("Модель не вернула узлы графа.");

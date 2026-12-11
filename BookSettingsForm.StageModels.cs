@@ -1,3 +1,6 @@
+// Переносит настройки моделей между таблицей этапов и рабочим профилем. Доступность локальной модели
+// проверяется по каталогу LM Studio.
+
 using System.Net.Http;
 using System.Text.Json;
 
@@ -5,7 +8,7 @@ namespace BookForm;
 
 public partial class BookSettingsForm
 {
-    private static readonly string StageSettingsPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"BookAbout","stage-models.json");
+    private static readonly string StageSettingsPath=Path.Combine(ResultStore.SettingsFolder,"stage-models.json");
     private StageModelProfile stageProfile=StageModels.Defaults() with{Enabled=false};
     private readonly TabPage stageModelsPage=new("Настройки");
     private readonly TabControl settingsTabs=new(){Dock=DockStyle.Fill};
@@ -112,6 +115,8 @@ public partial class BookSettingsForm
         if(modelLists.TryGetValue(choice.Provider,out var models))try{string id=StageModels.Resolve(choice.Model,models);status+="\n"+(models.Any(m=>m.Id==id)?"Есть в каталоге: "+id:"Не найдена в доступном каталоге");}catch(InvalidDataException e){status+="\n"+e.Message;}
         return status;
     }
+    // У локального экземпляра число потоков задаётся в настройках модели. Выбор провайдера и изменение
+    // доступной колонки должны сохранять индивидуальные назначения остальных стадий.
     private void StageCellChanged(object? sender,DataGridViewCellEventArgs e){
         if(paintingStages||e.RowIndex<0||e.ColumnIndex is not (1 or 2))return;
         var row=stageModelGrid.Rows[e.RowIndex];

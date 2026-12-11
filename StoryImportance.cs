@@ -1,3 +1,6 @@
+// Оценивает существенность персонажей для пересказа. Результаты по партиям связываются с ID карточек
+// графа.
+
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -170,7 +173,7 @@ public static class StoryImportance
                     totalChunks,
                     totalCharacters = people.Count,
                     requestedIds = remaining,
-                    selection = "Assess exactly requestedIds, one entry per ID, including incidental and uncertain characters. Related people mentioned inside cards are context only; never return their IDs unless requested. This is a batch, not a ranking cutoff. Do not impose a fixed quota of main characters.",
+                    selection = PromptSupplement.RatePeople.Text,
                     characters = remaining.Select(id => Summary(people[id]))
                 }, PromptJson);
                 string stage = "importance-" + fingerprint[..12] + "-" + ResultStore.Hash(string.Join('\n', remaining))[..12];

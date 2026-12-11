@@ -1,3 +1,6 @@
+// Подбирает ранее найденных персонажей для очередного фрагмента. Ранжирование ограничивает объём
+// словаря, передаваемого в модель.
+
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;

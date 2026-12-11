@@ -1,16 +1,20 @@
+// Группирует сцены для пакетного написания сжатого пересказа по плану. После ответа раскладывает текст
+// обратно по сценам в авторском порядке.
+
 namespace BookForm;
 
 internal static partial class SceneRetelling
 {
     private sealed record CompactRow(int Id, string Text, string Event, string[] Actors, string Thread,
-        string Consequence, int Weight, int CauseId, string[] Aliases, string? Perspective = null);
+        string Consequence, int Weight, int CauseId, string[] Aliases, string? Perspective = null,int SetupId=0);
     private sealed record CompactPacket(RetellingParagraph[] Paragraphs, SceneNote[] Notes, int VerbatimCharacters);
     private sealed record CompactScene(string Prefix, string Tail, int GeneratedTarget);
     private static readonly object CompactResponse = ArrayOf(ObjectOf(new()
     {
         ["id"] = Num, ["text"] = Str, ["event"] = Str, ["actors"] = ArrayOf(Str), ["thread"] = Str,
-        ["consequence"] = Str, ["weight"] = Num, ["causeId"] = Num, ["aliases"] = ArrayOf(Str), ["perspective"] = Str
+        ["consequence"] = Str, ["weight"] = Num, ["causeId"] = Num, ["setupId"] = Num, ["aliases"] = ArrayOf(Str), ["perspective"] = Str
     }));
+    [BookPrompt(PromptRoute.Plan, "Написание · переход к дословному окончанию сцены")]
     private const string CompactPrompt =
         "Для каждого id верни text: перескажи original художественной прозой по-русски примерно в target знаков. " +
         "Сохрани порядок, смысл действий и мотивы. Если after непуст, далее будет дословный текст from after: " +
@@ -37,8 +41,11 @@ internal static partial class SceneRetelling
             : new(text[scene.Start..boundary.Start].Trim(), text[boundary.Start..scene.End].Trim(), quota - boundary.Length - 2);
     }
 
+    // Запрос может включать несколько сцен. При сборке ответ соотносится с идентификаторами сцен, чтобы
+    // завершение отдельных пакетов не влияло на авторский порядок.
     private static async Task<CompactPacket> WriteCompact(Scene[] packet, string text, int[] quotas,
-        IReadOnlyDictionary<int, SceneNote>? map, Func<Scene, int, bool, string> exact, Ask ask, CancellationToken ct)
+        IReadOnlyDictionary<int, SceneNote>? map, Func<Scene, int, bool, string> exact, Ask ask, CancellationToken ct,
+        SourceNeighbours? neighbours,Dictionary<int,string[]> anchors,object? voice)
     {
         var narrative = packet.Where(scene => !scene.Heading).ToArray();
         var inputs = narrative.ToDictionary(scene => scene.Id, scene => SplitForWriting(text, scene, quotas[scene.Id - 1]));
@@ -49,25 +56,25 @@ internal static partial class SceneRetelling
             // For a new map the entire scene is available to annotate in this same request.
             return map == null
                 ? new { id = scene.Id, target = input.GeneratedTarget, original = input.Prefix, after = input.Tail,
-                    previous = text[Math.Max(0, scene.Start - 240)..scene.Start].Trim() }
+                    previous = text[Math.Max(0, scene.Start - 240)..scene.Start].Trim(),earlierReadingHint=neighbours?.Hint(scene.Id),sourceAnchors=anchors[scene.Id],voice }
                 : new { id = scene.Id, target = input.GeneratedTarget, original = input.Prefix, after = lead,
-                    previous = map.GetValueOrDefault(scene.Id - 1)?.Event ?? "", map[scene.Id].Event, map[scene.Id].Consequence, map[scene.Id].Perspective };
+                    previous = map.GetValueOrDefault(scene.Id - 1)?.Event ?? "", map[scene.Id].Event, map[scene.Id].Consequence, map[scene.Id].Perspective,
+                    earlierReadingHint=neighbours?.Hint(scene.Id),sourceAnchors=anchors[scene.Id],voice };
         }
 
         Dictionary<int, string> drafts;
         Dictionary<int, CompactRow>? cards = null;
         if (map == null)
         {
-            var reply = await Query<CompactRow>(narrative, Payload, CompactPrompt +
-                " Для этой же сцены по original и after укажи event, actors, thread, consequence, weight от 1 до 5, " +
-                "causeId только при явной причине из этого пакета, aliases в виде прозвище=имя. perspective — кто сообщает слух, воспоминание или намерение, если это существенно. Для неизвестного используй пустое значение или 0.",
+            var reply = await Query<CompactRow>(narrative, Payload, CompactPrompt + (voice==null?"":PromptSupplement.SceneVoice.Text) +
+                PromptSupplement.CompactCards.Text + PromptSupplement.SceneSetup.Text,
                 CompactResponse, ask, ct);
             cards = reply.OfType<CompactRow>().DistinctBy(row => row.Id).ToDictionary(row => row.Id);
             drafts = cards.ToDictionary(pair => pair.Key, pair => pair.Value.Text);
         }
         else
         {
-            var reply = await Query<Passage>(narrative, Payload, CompactPrompt + " Верни id и text.", Prose, ask, ct);
+            var reply = await Query<Passage>(narrative, Payload, CompactPrompt + (voice==null?"":PromptSupplement.SceneVoice.Text) + PromptSupplement.CompactText.Text, Prose, ask, ct);
             drafts = reply.OfType<Passage>().DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Text);
         }
 
@@ -108,6 +115,8 @@ internal static partial class SceneRetelling
                 card?.Actors ?? [], card?.Thread ?? "", card?.Consequence ?? "", card?.Weight ?? 2)
             {
                 CauseId = card?.CauseId >= packet[0].Id && card.CauseId < scene.Id ? card.CauseId : 0,
+                SetupId = card is { SetupId: >0 } && card.SetupId<scene.Id &&
+                    (narrative.Any(s=>s.Id==card.SetupId)||neighbours?.Earlier(scene.Id)?.Id==card.SetupId)?card.SetupId:0,
                 Aliases = card?.Aliases ?? [], Perspective = card?.Perspective
             });
         }

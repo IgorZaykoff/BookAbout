@@ -1,3 +1,6 @@
+// Ведёт бюджет и отправку запросов графового научпопа. Восстановление учитывает сохранённые ответы,
+// оплаченные обращения и незавершённые резервы.
+
 using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http;
@@ -13,7 +16,7 @@ internal sealed partial class NonfictionGraphModels(string folder, decimal limit
     internal const string OpenAiBalanceStop = "openai-balance";
     internal const string OpenAiBalanceReason = "Исчерпан баланс OpenAI API. Пополните его и нажмите «Продолжить».";
     internal const int MaxInputTokens = 24_000;
-    internal static int InputTokens(string system, string input) => GptTokenCounter.Count(system, input) + 1024;
+    internal static int InputTokens(string system, string input) => GptTokenCounter.Count(PromptCatalog.Render(system), input) + 1024;
     private static TimeSpan Deadline(string phase) => TimeSpan.FromSeconds(phase switch
     {
         "nf-links" => 55,
@@ -58,6 +61,8 @@ internal sealed partial class NonfictionGraphModels(string folder, decimal limit
         if (StopCode == code) RequiredUsd = Math.Max(RequiredUsd, required);
     }
 
+    // Восстанавливает расход до расчёта доступного бюджета. Так продолжение работы учитывает предыдущий
+    // сеанс и его незавершённые операции.
     internal void Restore(bool reconcile = true)
     {
         if (!Directory.Exists(requestFolder)) return;
@@ -85,6 +90,8 @@ internal sealed partial class NonfictionGraphModels(string folder, decimal limit
         }
     }
 
+    // Состояние сохранённого ответа, резерва и фактического расхода проверяется в контексте одного
+    // запроса. Отказ по балансу отличается от ответа, структуру которого можно исправить.
     internal async Task<T?> Ask<T>(string model, string system, object data, int output, string phase, CancellationToken token, int repairDepth = 0,
         int maxSendAttempts = Providers.CloudModelClient.MaxSendAttempts, Action<string>? capture = null)
         where T : class
@@ -94,6 +101,8 @@ internal sealed partial class NonfictionGraphModels(string folder, decimal limit
         string key = RequestKey(model, system, input, output);
         string prefix = Path.Combine(requestFolder, key);
         string answer = prefix + ".response.json";
+        // Даже при найденном файле сначала разбираем содержимое. Наличие ответа и его пригодность для текущей
+        // структуры — два разных состояния.
         if (File.Exists(answer))
         {
             try
@@ -119,7 +128,7 @@ internal sealed partial class NonfictionGraphModels(string folder, decimal limit
 
         // UTF-8 byte count with headroom bounds the ordinary text token estimate.
         // Price all possible initial attempts at the full uncached tariff.
-        long inputUpper = Encoding.UTF8.GetByteCount(system) + Encoding.UTF8.GetByteCount(input) + 512L;
+        long inputUpper = Encoding.UTF8.GetByteCount(PromptCatalog.Render(system)) + Encoding.UTF8.GetByteCount(input) + 512L;
         int inputTokens = InputTokens(system, input);
         decimal? attempt = RetellingAccounting.Price(model, inputUpper, 0, output, "default", out _, out _, out _);
         decimal remaining = PhaseLimit(phase) - Reserved;
@@ -128,6 +137,8 @@ internal sealed partial class NonfictionGraphModels(string folder, decimal limit
         var deadline = semanticParts ? TimeSpan.FromMinutes(4) : Deadline(phase) - elapsed.Elapsed;
         string reservation = prefix + ".reserve.json";
         if (StopCode != null) return null;
+        // После прерывания резерв может остаться без итогового ответа. Перед новым обращением выясняем судьбу
+        // предыдущей попытки по её квитанциям.
         var prior = File.Exists(reservation) ? ResultStore.Read<Reservation>(reservation) : null;
         if (Unavailable) Stop("unavailable", "Модель API недоступна.");
         else if (prior is { ReleasedForBalanceUsd: null })
@@ -163,6 +174,8 @@ internal sealed partial class NonfictionGraphModels(string folder, decimal limit
         using var attribution = RetellingAccounting.Route(phase, phase, model, prefix);
         try
         {
+            // С этой точки возможна оплата. Идентичность и резерв запроса уже должны быть зафиксированы для
+            // восстановления после отмены.
             string raw = await generate(model, system, input, output, attempts, folder, cancel.Token);
             capture?.Invoke(raw);
             ResultStore.Text(answer, raw);
@@ -216,9 +229,7 @@ internal sealed partial class NonfictionGraphModels(string folder, decimal limit
             return null;
         }
 
-        Task<T?> Repair(string previous) => Ask<T>(model, system + "\n\nВОССТАНОВЛЕНИЕ ОТВЕТА. " +
-            "Исходное задание находится в originalRequest. savedResponse — сохранённый негодный или оборванный ответ. " +
-            "Исправь или дополни его, сверяясь с исходным заданием. Верни полный JSON требуемого исходным заданием формата.",
+        Task<T?> Repair(string previous) => Ask<T>(model, system + PromptSupplement.RecoverJson.Text,
             new { originalRequest = JsonSerializer.Deserialize<JsonElement>(input), savedResponse = previous },
             output, phase, token, repairDepth + 1);
     }
@@ -226,8 +237,12 @@ internal sealed partial class NonfictionGraphModels(string folder, decimal limit
     private static string RequestKey(string model, string system, string input, int output) =>
         system.StartsWith(NonfictionPartReading.ReadPromptPrefix, StringComparison.Ordinal) || system == NonfictionParts.BoundaryPrompt ||
             system is NonfictionPartReading.ReviewPrompt or NonfictionPartAudit.Prompt or NonfictionPartAudit.RetryPrompt or NonfictionPartAudit.DoubtPrompt
-            ? SignificanceSession.Hash(new { Nonfiction.PartsPolicy, model, system, input, output })
-            : SignificanceSession.Hash(new { Nonfiction.GraphPolicy, model, system, input, output });
+            ? WireKey(true, model, PromptCatalog.Render(system), input, output)
+            : WireKey(false, model, PromptCatalog.Render(system), input, output);
+
+    private static string WireKey(bool parts, string model, string system, string input, int output) =>
+        parts ? SignificanceSession.Hash(new { Nonfiction.PartsPolicy, model, system, input, output })
+              : SignificanceSession.Hash(new { Nonfiction.GraphPolicy, model, system, input, output });
 
     internal static string Usd(decimal value) => value.ToString("0.####", CultureInfo.InvariantCulture);
 }

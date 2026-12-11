@@ -1,3 +1,6 @@
+// Строит граф по фрагментам с учётом заголовков, цитат и свидетельств. Ссылки в результате должны
+// указывать на элементы материала данной книги.
+
 using System.Text.RegularExpressions;
 namespace BookForm;
 
@@ -108,8 +111,8 @@ public static class FragmentGraph
         var links=new FragmentLinks(linkGroups.SelectMany(g=>g).DistinctBy(l=>(l.From,l.Requires,l.Kind)).ToArray());ResultStore.Write(Path.Combine(root,"links.json"),links);
         async Task<FragmentDependency[]> ResolveLinks(FragmentAnchor[] focus,FragmentAnchor[] universe,string key){
             var legacyInput=new{index=universe.Select(a=>new{id=aliases[a.Id],a.Text,a.Status}),targets=focus.Select(a=>new{id=aliases[a.Id],a.Text,a.Status,requires=a.Requires.Select(id=>aliases[id]),a.Evidence}),
-                instruction="Return links FROM targets only TO index only. Index summaries have been checked against the original independently; targets include their original quotations. Evidence must quote supplied target evidence. Links are preservation requirements, not assertions of new causal facts. Keep reasons concise. Do not repeat existing requires."};
-            var input=new{index=universe.Select(a=>new{id=aliases[a.Id],a.Text,a.Status,evidence=a.Evidence.Select(e=>evidenceIds[e])}),targets=focus.Select(a=>new{id=aliases[a.Id],a.Text,a.Status,requires=a.Requires.Select(id=>aliases[id]),evidence=a.Evidence.Select(e=>new{id=evidenceIds[e],e.Unit,e.Quote})}),instruction="Links FROM targets TO index only. Index meanings independently checked against original. Cite q IDs from BOTH endpoints. No new direct causal assertions. Do not repeat existing requires."};
+                instruction=PromptSupplement.DependencyQuotes.Text};
+            var input=new{index=universe.Select(a=>new{id=aliases[a.Id],a.Text,a.Status,evidence=a.Evidence.Select(e=>evidenceIds[e])}),targets=focus.Select(a=>new{id=aliases[a.Id],a.Text,a.Status,requires=a.Requires.Select(id=>aliases[id]),evidence=a.Evidence.Select(e=>new{id=evidenceIds[e],e.Unit,e.Quote})}),instruction=PromptSupplement.DependencyIds.Text};
             var deps=new{FragmentProtocol.Policy,Prompt=FragmentProtocol.LinkIds,input};string path=Path.Combine(root,"link-batches",key+".json"),split=Path.Combine(root,"link-batches",key+".split.json");
             if(Artifacts.TryRead<FragmentLinks>(path,deps,_=>true,out var saved))return saved.Links;
             // Transport-only migration: previously accepted links already have

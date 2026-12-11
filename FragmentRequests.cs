@@ -1,3 +1,6 @@
+// Восстанавливает ответы проверок и подготавливает компактный вход для аудита. При повторном запуске
+// учитывает уже полученный материал.
+
 namespace BookForm;
 
 // A semantic protocol error must not be sent to a syntax-only JSON repair model.
@@ -15,7 +18,7 @@ internal static class FragmentRequests
             string raw=SignificanceSession.Serialize(parsed with{Coverage=parsed.Coverage??[]});
             return await RecoverAudit(raw,resolve,validate,async (finding,error)=>{
                 var repair=new{original=input,invalidFinding=finding,validationError=error};
-                string fixedRaw=await Read(session,stage+"-finding-"+SignificanceSession.Hash(finding)[..12],FragmentProtocol.Fidelity+"\nTARGETED EVIDENCE REPAIR: repair ONLY invalidFinding using original.original and original.edited. Return issues containing exactly this one finding with correct source q IDs and editable unit IDs. Do not re-emit coverage, unrelated findings or invent evidence. Preserve the meaning of the finding.",repair,r=>{
+                string fixedRaw=await Read(session,stage+"-finding-"+SignificanceSession.Hash(finding)[..12],FragmentProtocol.Fidelity+PromptSupplement.EvidenceRepair.Text,repair,r=>{
                     var one=resolve(SignificanceSession.Serialize(new FragmentAudit([],RetellingProtocol.Parse<FragmentFidelityResult>(r).Issues)));
                     if(one.Issues.Length!=1)throw new InvalidDataException("Targeted finding repair requires exactly one finding.");validateIssue(one);
                 });
@@ -32,7 +35,7 @@ internal static class FragmentRequests
         if(node["edited"] is System.Text.Json.Nodes.JsonArray groups&&node["editedEvidence"] is System.Text.Json.Nodes.JsonArray evidence){
             foreach(var group in groups){group!.AsObject().Remove("Text");group.AsObject().Remove("text");}
             foreach(var unit in evidence)foreach(var quote in unit!["quotes"]!.AsArray())quote!.AsObject().Remove("paragraph");
-            node["editedTextLocation"]="Complete edited text is in editedEvidence quotes in original order. edited contains group IDs and source IDs only. All t IDs are unchanged.";changed=true;
+            node["editedTextLocation"]=PromptSupplement.EditEvidence.Text;changed=true;
         }
         if(node["original"] is System.Text.Json.Nodes.JsonArray original){
             foreach(var unit in original){
@@ -54,11 +57,11 @@ internal static class FragmentRequests
             }
             node["sourceRoles"]=new System.Text.Json.Nodes.JsonObject{
                 ["bindingColumns"]=new System.Text.Json.Nodes.JsonArray("unit","quote","roleIndex"),["bindings"]=rows,["roles"]=definitions,
-                ["layout"]="Each binding row retains its source unit and q ID. roleIndex selects the zero-based roles entry containing the unchanged actor, certainty and original evidence. Repeated definitions are stored once; no binding is omitted."};
+                ["layout"]=PromptSupplement.RoleIndex.Text};
             changed=true;
         }
         if(!changed)return null;
-        node["compactEvidenceLayout"]="Source quote rows follow quoteColumns: [id, paragraph, text]. The exact original text, order, paragraph ownership and q addresses are unchanged. Cite q IDs as usual.";
+        node["compactEvidenceLayout"]=PromptSupplement.SourceRows.Text;
         return node;
     }
     internal static async Task<FragmentAudit> RecoverAudit(string raw,Func<string,FragmentAudit> resolve,Action<FragmentAudit> validate,Func<FragmentFinding,string,Task<FragmentFinding>> repair){
@@ -81,7 +84,7 @@ internal static class FragmentRequests
         try{validate(raw);return raw;}
         catch(InvalidDataException error){
             var repair=new{original=input,previous=RetellingProtocol.Parse<System.Text.Json.JsonElement>(raw),validationError=error.Message};
-            string fixedRaw=await session.Request(stage+"-protocol-repair",prompt+"\nPROTOCOL REPAIR: correct the concrete validation error in previous using original. Preserve valid decisions and prose. Evidence quotes must be exact contiguous spans from their named supplied source; no stitched or paraphrased quotes. Coverage quotes must occur in the actual edited text; if the meaning is absent mark missing. Never invent evidence to pass validation. Return the complete valid object.",repair);
+            string fixedRaw=await session.Request(stage+"-protocol-repair",prompt+PromptSupplement.ProtocolRepair.Text,repair);
             validate(fixedRaw);return fixedRaw;
         }
     }

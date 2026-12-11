@@ -1,3 +1,6 @@
+// Разделяет счётчик этапа и часы всей операции. Сообщения предыдущего запуска не должны менять
+// показания уже начавшейся работы.
+
 using System.Diagnostics;
 namespace BookForm;
 
@@ -57,6 +60,8 @@ public partial class BookSettingsForm
         int end = text.IndexOfAny(['\r', '\n']);
         return end < 0 ? text : text[..end];
     }
+    // Каждому запуску назначается собственное состояние прогресса. Поздно доставленный отчёт предыдущей
+    // операции не должен изменить новый счётчик.
     private void StartProcessingStatus(string stage, WorkflowPhase phase)
     {
         RestoreWorkflow(); workflow.Move(phase); PaintWorkflow();
@@ -134,6 +139,8 @@ public partial class BookSettingsForm
             chunkStatus.Text=chunkCancellation?.IsCancellationRequested==true?"Останавливаю; готовые результаты сохранены… "+activity:detail;
         }
     }
+    // Останавливает обновление работающего индикатора и фиксирует длительность. Последний текст о
+    // результате остаётся доступен пользователю.
     private void StopProcessingStatus()
     {
         processingTimer.Stop();processingClock.Stop();processingBar.Style=ProgressBarStyle.Continuous;

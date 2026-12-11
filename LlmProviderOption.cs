@@ -1,3 +1,6 @@
+// Преобразует сохранённые имена провайдеров и моделей в значения селекторов. Нормализация нужна для
+// конфигураций предыдущих версий.
+
 namespace BookForm;
 
 public sealed record LlmProviderOption(string Id,string Label)

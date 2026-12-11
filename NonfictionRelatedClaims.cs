@@ -1,3 +1,6 @@
+// Сопоставляет связанные утверждения при работе с научпопом. Связь используется для подбора материала
+// вокруг текущего тезиса.
+
 using System.Text.RegularExpressions;
 
 namespace BookForm;
@@ -10,12 +13,13 @@ internal sealed class NonfictionRelatedClaims
     readonly Dictionary<string,List<int>> postings=new(StringComparer.Ordinal);
     readonly Dictionary<string,int> positions;
     readonly string[][] terms;
+    readonly SourceNeighbours? semantic;
     static readonly Regex Words=new(@"[\p{L}]{5,}",RegexOptions.Compiled);
     static string[] Tokens(NonfictionClaim c)=>Words.Matches(c.Text.ToLowerInvariant()).Select(m=>m.Value[..Math.Min(m.Length,6)])
         .Concat(c.Concepts.Select(x=>x.ToLowerInvariant())).Distinct().ToArray();
-    public NonfictionRelatedClaims(NonfictionClaim[] ordered)
+    public NonfictionRelatedClaims(NonfictionClaim[] ordered,SourceNeighbours? semantic=null)
     {
-        claims=ordered;terms=ordered.Select(Tokens).ToArray();
+        this.semantic=semantic;claims=ordered;terms=ordered.Select(Tokens).ToArray();
         positions=ordered.Select((c,i)=>(c.Id,i)).ToDictionary(p=>p.Id,p=>p.i);
         for(int i=0;i<claims.Length;i++) foreach(string term in terms[i])
         {
@@ -43,6 +47,9 @@ internal sealed class NonfictionRelatedClaims
         var ranked=score.Where(x=>x.Value.Terms>=2).OrderByDescending(x=>x.Value.Weight).ThenBy(x=>x.Key).ToArray();
         var nearby=ranked.Where(x=>x.Key>=start-12 && x.Key<=end+12).Take(1);
         var distant=ranked.Where(x=>x.Key<start-12 || x.Key>end+12).Take(2);
-        return nearby.Concat(distant).Select(x=>claims[x.Key]).ToArray();
+        var earlier=local.Order().Select(i=>semantic?.Earlier(i,13)).OfType<SourceNeighbours.Passage>()
+            .Where(p=>p.Id<start-12 && claims[p.Id].Text.Length<=800 && claims[p.Id].Evidence.Length<=6).Take(1);
+        return nearby.Select(x=>x.Key).Concat(earlier.Select(p=>p.Id)).Concat(distant.Select(x=>x.Key))
+            .Distinct().Take(3).Select(i=>claims[i]).ToArray();
     }
 }

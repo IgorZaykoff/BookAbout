@@ -1,3 +1,6 @@
+// Собирает редакцию тезисов из готовых материалов. Перед публикацией определяет, достаточно ли данных
+// для чтения.
+
 namespace BookForm;
 
 public sealed record ThesisEditionRow(string Kind, string Text, int[] SourceParagraphs);

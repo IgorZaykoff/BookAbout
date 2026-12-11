@@ -1,3 +1,6 @@
+// Хранит окно контекста и число параллельных запросов по моделям. При загрузке использует сохранённую
+// настройку конкретного идентификатора.
+
 namespace BookForm;
 
 internal sealed record LocalModelSettings(int ContextTokens, int Streams)

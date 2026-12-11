@@ -1,9 +1,12 @@
+// Проводит написание пересказа по материалам отбора. Папка результата зависит от исходных графов и
+// параметров запуска.
+
 using System.Text.Json;
 namespace BookForm;
 
 public static class SignificanceRetelling
 {
-    public static string Folder(string chunks,KinshipGraph people,EventGraph events,string provider,string model,LibraryStage[]? stages=null)=>LibraryCatalog.SelectRunFolder(Path.Combine(chunks,"retelling-significance",ResultStore.Hash(RetellingAnalysis.Fingerprint(people,events,SignificanceProtocol.Version)+"|"+provider+"|"+model)),stages);
+    public static string Folder(string chunks,KinshipGraph people,EventGraph events,string provider,string model,LibraryStage[]? stages=null)=>LibraryCatalog.SelectRunFolder(Path.Combine(chunks,"retelling-significance",ResultStore.Hash(RetellingAnalysis.Fingerprint(people,events,SignificanceProtocol.Version)+"|"+provider+"|"+model+PromptCatalog.Revision(PromptRoute.LiteraryTools))),stages);
     public static async Task<RetellingResult> Run(BookDocument book,IReadOnlyList<TextChunk> chunks,string chunkFolder,KinshipGraph people,EventGraph events,
         string provider,string model,string mode,IKinshipModel llm,IProgress<string>? progress,Action<RetellingResult>? updated,CancellationToken token,IProgress<ProcessingProgress>? measured=null,LibraryStage[]? stages=null,bool revise=false)
     {
@@ -221,7 +224,7 @@ var excluded=objects.Where(o=>!active.Contains(o.Id)&&o.Sources.Any(id=>task.Sli
                         try{patched=AboutRepair.Apply(candidate.Paragraphs,edits,allowedParagraphs,enforceAboutRange:false);}
                         catch(InvalidDataException ex){
                             session.Snapshot(mode+"/revisions/"+task.Key+"-"+revision+"-rejected",new{edits,ex.Message});
-                            rejectedPatch=new{edits,error=ex.Message,instruction="The patch was not applied. Copy before exactly from the supplied paragraph; it must occur once. Return corrected edits for the unchanged candidate."};
+                            rejectedPatch=new{edits,error=ex.Message,instruction=PromptSupplement.RetryPatch.Text};
                             if(round==3)throw;
                             continue;
                         }

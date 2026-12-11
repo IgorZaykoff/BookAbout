@@ -1,3 +1,6 @@
+// Хранит текущий выбор книги и провайдера для рабочих вкладок. Асинхронная загрузка восстанавливает
+// сохранённые данные до того, как форма разрешит запуск следующего этапа.
+
 using System.ComponentModel;
 using System.Net.Http;
 using System.Text.Json;
@@ -28,7 +31,7 @@ public partial class BookSettingsForm : Form
     private string previousProvider = "LM Studio";
     private bool initializing = true;
     internal Task ViewRestoration { get; private set; } = Task.CompletedTask;
-    private static readonly string SettingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BookAbout", "settings.json");
+    private static readonly string SettingsPath = Path.Combine(ResultStore.SettingsFolder, "settings.json");
 
     public BookSettingsForm() : this(true) { }
 
@@ -180,6 +183,8 @@ public partial class BookSettingsForm : Form
         _ = RestoreSelectedModel();
     }
 
+    // При заполнении каталога заново сопоставляет сохранённый выбор со списком доступных моделей. Видимое
+    // имя и идентификатор исполнения могут различаться.
     private Task RestoreSelectedModel()
     {
         if(LoadedBook!=null&&!chunkRunning&&!kinshipRunning&&!eventRunning&&!retellingRunning)
@@ -198,8 +203,6 @@ public partial class BookSettingsForm : Form
         return File.Exists(Path.Combine(folder,file))?folder:null;
     }
 
-    private bool MatchesSelectedModel(JsonElement metadata)=>
-        MatchesModel(metadata,LlmProvider,LlmModel);
     private static bool MatchesModel(JsonElement metadata,string provider,string model)=>
         metadata.TryGetProperty("provider",out var source)&&source.GetString()==provider&&
         metadata.TryGetProperty("model",out var saved)&&saved.GetString()==model;
@@ -230,6 +233,8 @@ public partial class BookSettingsForm : Form
         { return (null, ex is JsonException ? "Сервис вернул некорректный JSON." : ex.Message); }
     }
 
+    // Обновление списка может выполняться, пока восстанавливается сохранённая работа. После завершения
+    // доступность запуска пересчитывается для актуального выбора.
     internal async Task RefreshModelsAsync()
     {
         if (refreshing) return;
@@ -341,6 +346,8 @@ public partial class BookSettingsForm : Form
         if(ConfirmEdition())await LoadBookAsync(dialog.FileName);
     }
 
+    // Публикует документ и последовательно восстанавливает относящиеся к нему представления. Перед
+    // асинхронной публикацией учитывает закрытие формы.
     internal async Task LoadBookAsync(string path,bool savedLibraryBook=false)
     {
         if(!CanStartBookPipeline)return;

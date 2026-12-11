@@ -1,3 +1,6 @@
+// Собирает события по частям книги и сохраняет граф. Для восстановления связывает папку результата с
+// подготовкой, моделью и исходным графом персонажей.
+
 using System.Text.Json;
 using System.Text.Encodings.Web;
 namespace BookForm;
@@ -7,9 +10,9 @@ public static class EventAnalysis
     private static readonly JsonSerializerOptions Json=new(){Encoder=JavaScriptEncoder.UnsafeRelaxedJsonEscaping};
     public static string Fingerprint(KinshipGraph people)=>ResultStore.Hash(JsonSerializer.Serialize(new{people.BookId,people.ChunkHash,people.Version,people.Provider,people.Model,
         people.Characters,people.Redirects,people.Importance}));
-    public static string Folder(string chunks,KinshipGraph people,string provider,string model)=>Path.Combine(chunks,"events",ResultStore.Hash(EventProtocol.Version+"|"+Fingerprint(people)+"|"+provider+"|"+model));
+    public static string Folder(string chunks,KinshipGraph people,string provider,string model)=>Path.Combine(chunks,"events",ResultStore.Hash(EventProtocol.Version+"|"+Fingerprint(people)+"|"+provider+"|"+model+PromptCatalog.Revision(PromptRoute.LiteraryTools)));
     public static async Task<EventGraph> Run(BookDocument book,IReadOnlyList<TextChunk> chunks,string chunkFolder,KinshipGraph people,
-        string provider,string model,IKinshipModel llm,IProgress<string>? progress,Action<EventGraph>? updated,CancellationToken token,IProgress<ProcessingProgress>? measured=null,bool buildUnderstandingForCompleted=false)
+        string provider,string model,IKinshipModel llm,IProgress<string>? progress,Action<EventGraph>? updated,CancellationToken token,IProgress<ProcessingProgress>? measured=null,bool buildUnderstandingForCompleted=false,string? embedding=null)
     {
         if(!people.Complete || !people.ImportanceFinal)throw new InvalidDataException("Сначала завершите определение героев и разбор неоднозначностей.");
         if(people.BookId!=ResultStore.BookId(book)||people.ChunkHash!=KinshipAnalysis.ChunkHash(chunks))throw new InvalidDataException("Реестр персонажей относится к другому тексту или разбиению.");
@@ -61,6 +64,15 @@ public static class EventAnalysis
                 progress?.Report("Все события уже сохранены. Составляется общая картина книги без повторного чтения порций.");
             }
         }
+        var workPositions=plan.Select((w,i)=>(w.Key,i)).DistinctBy(k=>k.Key).ToDictionary(k=>k.Key,k=>k.i);
+        SourceNeighbours? context=null;
+        if(!string.IsNullOrWhiteSpace(embedding) && plan.Any(w=>!records.ContainsKey("main-"+w.Key)))
+        {
+            var check=new SourcePreflight(book.Text);
+            var passages=plan.Select((w,i)=>new SourceNeighbours.Passage(i,w.Lines[0].Start,w.Lines[^1].End,
+                check.Slice(w.Lines[0].Start,w.Lines[^1].End,w.Key))).ToArray();
+            context=await SourceNeighbours.Build(passages,ResultStore.DefaultRoot,embedding,token);
+        }
         int lastSnapshot=sequence;
         var prefetched=new Dictionary<string,(EventDelta? Delta,Exception? Error)>();
         try{
@@ -105,7 +117,11 @@ public static class EventAnalysis
                 {
                     string text=string.Join('\n',work.Lines.Select(l=>l.Text));
                     var persons=StoryMemory.Candidates(people,text,work.Chunk,24);
-                    var events=EventMemory.Ranked(snapshot,text,persons.Select(p=>p.Id)).Take(24).ToArray();
+                    var ranked=EventMemory.Ranked(snapshot,text,persons.Select(p=>p.Id));
+                    var earlier=workPositions.TryGetValue(work.Key,out int position)?context?.Earlier(position):null;
+                    var semantic=earlier==null?[]:ranked.Where(e=>EventEvidence.All(e)
+                        .Any(line=>line.Start<earlier.End && line.End>earlier.Start)).Take(3).ToArray();
+                    var events=ranked.Take(21).Concat(semantic).Concat(ranked.Skip(21)).DistinctBy(e=>e.Id).Take(24).ToArray();
                     string Input()=>JsonSerializer.Serialize(new{characters=persons,knownEvents=events.Select(EventMemory.Card),
                         current=Lines(work.Lines),context=Lines(work.Context),boundary=EpisodeBoundary.Build(work,book,people,snapshot),
                         blocks=logical.Blocks.Where(b=>b.Kind=="dialogue"&&work.Lines.Any(l=>l.Start<b.End&&l.End>b.Start)).Select(b=>new{b.Id,b.Paragraphs,b.Status})},Json);

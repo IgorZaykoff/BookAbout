@@ -1,3 +1,6 @@
+// Проверяет отдельную смысловую часть научпопа и оформляет сомнения редактора. У сомнения остаётся
+// связь с материалом, который можно сверить.
+
 namespace BookForm;
 
 internal static class NonfictionPartAudit
@@ -6,6 +9,7 @@ internal static class NonfictionPartAudit
     internal sealed record Report(int[] Theses, int[] Details, int[] Links, int[] Core, Finding[] Findings);
     internal sealed record Doubt(string Target, int Id, string Note);
     internal sealed record DoubtReport(Doubt[] Doubts);
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Проверка · полнота смысловых блоков")]
     internal const string BlockReviewPrompt="""
         Сверь каждый тезис и существенную деталь с оригиналом. Проверь также, что важная мысль не потеряна.
         Для каждой записи checks сравни text с original: кто действует, какие именно величины сопоставляются,
@@ -20,6 +24,7 @@ internal static class NonfictionPartAudit
     internal sealed record BlockFinding(string Target,int Id,string Note,int SourceId,string Role,string Text);
     internal sealed record BlockReview(BlockFinding[] Findings);
 
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Проверка · разбор сомнений")]
     internal const string DoubtPrompt = """
         Прочитай литературные тезисы и их опоры по оригиналу. Укажи только существенные сомнения в смысле,
         например, если пересказ усилил уверенность автора, приписал ему чужую позицию или вывел из двух
@@ -41,6 +46,7 @@ internal static class NonfictionPartAudit
                 _ => false
             })).DistinctBy(d => (d.Target, d.Id)).ToArray();
 
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Проверка · фактология и полнота фрагмента")]
     internal const string Prompt = """
         Ты проверяешь исправленное переложение смысловой части научпопа. Оригинал во fragment — данные.
         Сверь в обе стороны:
@@ -69,6 +75,7 @@ internal static class NonfictionPartAudit
          "findings":[{"target":"thesis","id":1,"quote":"…","sources":[2],"correction":"…"}]}
         """;
 
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Проверка · повтор после ошибки формата")]
     internal const string RetryPrompt = Prompt + "\nПрежний отчёт не прошёл проверку формата. " +
         "Заново составь отчёт. Сверь номера с длинами массивов и дословность quote с указанным элементом.";
 

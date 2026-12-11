@@ -1,3 +1,6 @@
+// Готовит материал научпопа к чтению и экспорту. Ссылки и примечания обозначают связь между тезисом и
+// исходными фрагментами.
+
 using System.Xml.Linq;
 namespace BookForm;
 
@@ -154,28 +157,6 @@ public static class NonfictionExport
             ResultStore.Write(manifest,new ReaderTraceManifest(3,map.BookId,0,0,left,right,links.ToArray()));
             return new(left,right,manifest,map.Warnings);
         }
-    }
-    public static void AppendSources(XElement section,NonfictionDocument d,string prefix,ISet<string>? used=null){
-        XNamespace ns=section.Name.Namespace;var sources=d.Sources.ToDictionary(s=>s.Id);var blocks=d.Passages.SelectMany(p=>p.Blocks).ToArray();
-        var paragraphs=section.Descendants(ns+"p").Where(p=>!p.Ancestors(ns+"title").Any()).Take(blocks.Length).ToArray();
-        var renderer=new NonfictionRenderer(d);var rendered=blocks.Select(renderer.Paragraph).ToArray();var cited=rendered.SelectMany(p=>p.Sources).Distinct().ToArray();
-        used??=section.DescendantsAndSelf().Attributes("id").Select(a=>a.Value).ToHashSet();int number=0;var ids=new Dictionary<string,string>();
-        foreach(string id in cited){string anchor;do{anchor=prefix+"-"+(++number);}while(!used.Add(anchor));ids[id]=anchor;}
-        for (int i = 0; i < Math.Min(paragraphs.Length, blocks.Length); i++)
-        {
-            var paragraph = paragraphs[i];
-            string suffix = NonfictionRenderer.DoubtSuffix(blocks[i]);
-            var lastText = paragraph.DescendantNodes().OfType<XText>().LastOrDefault();
-            bool endsInDoubt = suffix.Length > 0 && lastText?.Value.EndsWith(suffix, StringComparison.Ordinal) == true;
-            if (endsInDoubt) lastText!.Value = lastText.Value[..^suffix.Length];
-            foreach (string source in rendered[i].Sources)
-                paragraph.Add(" ", new XElement(ns+"a", new XAttribute(Link+"href","#"+ids[source]),
-                    "["+Nonfiction.SourceLabel(sources[source])+"]"));
-            if (endsInDoubt) paragraph.Add(suffix);
-        }
-        var appendix=new XElement(ns+"section",new XElement(ns+"title",new XElement(ns+"p","Точные источники тезисов")));
-        foreach(string id in cited){var s=sources[id];appendix.Add(new XElement(ns+"p",new XAttribute("id",ids[id]),Nonfiction.SourceLabel(s)+": ",s.Text));if(s.Context.Length>0)appendix.Add(new XElement(ns+"p","Контекст таблицы: "+s.Context));}
-        section.Add(appendix);
     }
 }
 

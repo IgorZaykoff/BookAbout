@@ -1,3 +1,6 @@
+// Настраивает элементы встроенного просмотрщика WPF. Собственные команды ридера управляют навигацией
+// по документу.
+
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;

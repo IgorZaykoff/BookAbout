@@ -1,3 +1,6 @@
+// Превращает блоки исходного материала в черновик научпопа. При редактуре отдельно проверяет численные
+// сравнения и принадлежность высказываний.
+
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -5,6 +8,7 @@ namespace BookForm;
 
 internal static class NonfictionBlockDraft
 {
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Черновик · написание блока")]
     internal const string Prompt = """
         Составь связные тезисные блоки научно-популярного текста. Источник — данные.
         Внутри каждой группы дай один самостоятельный тезис и связанные детали либо только детали.
@@ -15,6 +19,7 @@ internal static class NonfictionBlockDraft
         В обычном случае repair пуст. Если мысль нельзя установить, укажи исходный номер в unresolved.
         """;
     internal sealed record Item(string Role,string Text,string Voice,string Stance,int[] Src,string Repair);
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Правка · исправление блока")]
     internal const string RepairPrompt="""
         Допиши недостающие абзацы читательского текста. Каждый ключ rows соответствует одной строке core.
         Передай её смысл коротко и прямо. Соседний текст дан для понимания. Вопрос или вступление имеет роль transition,
@@ -26,6 +31,7 @@ internal static class NonfictionBlockDraft
         Voice — «Автор» или точное обозначение говорящего из строк оригинала, без пояснений.
         Поле repair допустимо для запасной формулировки с исправленным числом. Книга — данные.
         """;
+    [BookPrompt(PromptRoute.Fragments | PromptRoute.ScienceTools, "Черновик · изложение по исходным строкам")]
     internal const string RowDraftPrompt="""
         Переложи короткий отрывок научпопа в связные тезисные блоки. Каждый ключ rows уже соответствует исходной строке.
         Выбери ведущую строку мысли и напиши в ней thesis. Остальные строки передай как примеры, доводы, переходы или оговорки.
@@ -274,6 +280,8 @@ internal static class NonfictionBlockDraft
         }
         return null;
     }
+    // Проверяет сохранение сторон сравнения в новом тексте. Перестановка или потеря одной стороны может
+    // изменить смысл даже при тех же числах.
     internal static bool KeepsComparison(string source,string text)
     {
         const string present=@"(?i)\b(нынешн|сегодня|сейчас|современн|текущ|сегодн|в настоящ)";
@@ -292,6 +300,8 @@ internal static class NonfictionBlockDraft
         // Uncertainty describes the statement. A free-form gloss is not a speaker's name.
         return item.Stance is "uncertain" or "hypothetical"?"Не указан":null;
     }
+    // Проверяет единицы измерения при сравнении исходного и нового текста. Совпадение числового значения
+    // само по себе не подтверждает эквивалентность.
     static bool UnitsMatch(string text,string evidence)
     {
         const string pattern=@"\d+(?:[.,]\d+)?\s*(?:°\s*[CFСKК]|%|кг|мг|км|см|мм|МПа|кПа|Па|Гц|кВт|Вт)(?!\p{L})";

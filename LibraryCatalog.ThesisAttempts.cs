@@ -1,3 +1,6 @@
+// Регистрирует попытки подготовки тезисов как отдельные редакции. Запись связана с книгой, маршрутом и
+// папкой конкретной попытки.
+
 using System.Xml.Linq;
 
 namespace BookForm;
@@ -8,6 +11,8 @@ public static partial class LibraryCatalog
     internal const string FragmentTheses = "workspace-fragments";
     internal static bool IsThesisAttempt(LibraryVariant variant) => variant.Method is GraphTheses or FragmentTheses;
 
+    // Фиксирует происхождение новой попытки до записи её результатов. Это отделяет историю запусков от
+    // текущего состояния рабочей вкладки.
     internal static LibraryVariant BeginThesisAttempt(string root, string bookId, bool graph,
         LibraryStage writer, string parameters)
     {

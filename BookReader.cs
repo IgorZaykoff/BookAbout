@@ -1,3 +1,6 @@
+// Читает книгу в единую модель с абзацами и границами. В FB2 основной текст и примечания разбираются
+// раздельно, поскольку их координаты имеют разное назначение.
+
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -26,7 +29,11 @@ public static class BookReader
         path = System.IO.Path.GetFullPath(path);
         var extension = System.IO.Path.GetExtension(path).ToLowerInvariant();
         if (extension is not (".fb2" or ".txt"))
-            return BookConverters.Import(path, token);
+        {
+            try { return BookConverters.Import(path, token); }
+            catch(Exception e) when(e is IOException or InvalidDataException or UnauthorizedAccessException or TimeoutException)
+            { throw new InvalidDataException($"Импорт «{System.IO.Path.GetFileName(path)}» ({extension}): {e.Message}",e); }
+        }
         return ReadNative(path, path, extension);
     }
 

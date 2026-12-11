@@ -1,3 +1,6 @@
+// Ведёт черновики по фрагментам и измеряет их объём относительно оригинала. Для дальнейшей проверки
+// хранит данные о том, что было изменено.
+
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -63,7 +66,7 @@ internal static class FragmentDrafts
     internal static Work[] Prepare(string text, FragmentBoundaries.Plan plan, string folder, string writer)
     {
         var policy = ResultStore.Hash(writer + NonfictionPartReading.WindowPrompt + NonfictionPartReading.CombinePrompt +
-            NonfictionPartReading.ValidationRecoveryInstruction + NonfictionGraphPipeline.LiteraryStyle);
+            NonfictionPartReading.ValidationRecoveryInstruction + NonfictionGraphPipeline.LiteraryStyle + PromptCatalog.Revision(PromptRoute.Fragments));
         return PrepareInFolder(text,plan,Path.Combine(folder,policy));
     }
     internal static Work[] PrepareInFolder(string text, FragmentBoundaries.Plan plan, string folder)
@@ -163,19 +166,18 @@ internal static class FragmentDrafts
         int minCharacters = policy.MinRetained(report.Original.Characters), maxCharacters = policy.MaxRetained(report.Original.Characters);
         int minWords = policy.MinRetained(report.Original.Words), maxWords = policy.MaxRetained(report.Original.Words);
         string feedback = new LengthRejected(report).Message +
-            $" Допустимый диапазон: {minCharacters}–{maxCharacters} симв., {minWords}–{maxWords} слов. " +
+            PromptSupplement.RevisionLimits.Format(("minCharacters", minCharacters), ("maxCharacters", maxCharacters), ("minWords", minWords), ("maxWords", maxWords)) +
             report.Adjustment() + " " +
-            "Редактируй уже подготовленный текст draft, сверяя его с core. Не начинай пересказ заново. ";
+            PromptSupplement.ReviseDraft.Text;
         if (report.TooShort)
-            feedback += "Восстанови пропущенные тезисы, подводки, звенья доказательства и существенные примеры на их исходных местах. ";
+            feedback += PromptSupplement.ExpandDraft.Text;
         if (report.TooLong)
-            feedback += "Убери повторы и второстепенные пояснения, сократи формулировки с сохранением всех самостоятельных мыслей, условий и опор. ";
-        feedback += "Проверь оба показателя ещё раз перед выдачей JSON.";
+            feedback += PromptSupplement.TrimDraft.Text;
+        feedback += PromptSupplement.RecheckSize.Text;
         string directive = report.TooLong
-            ? $"Приоритет этой редакции — удержать весь текст в {maxCharacters} знаках и {maxWords} словах. " +
-              "Сожми формулировки, включая переходы, вводные обороты и повторяющиеся пояснения. " +
-              "Сохрани утверждения, числа, причины, условия и номера источников."
-            : $"Восстанови необходимый смысл до объёма не менее {minCharacters} знаков и {minWords} слов.";
+            ? PromptSupplement.ShortTarget.Format(("maxCharacters", maxCharacters), ("maxWords", maxWords)) +
+              PromptSupplement.ShortRules.Text
+            : PromptSupplement.LongTarget.Format(("minCharacters", minCharacters), ("minWords", minWords));
         var (corrected, _) = await NonfictionPartReading.Revise(work.Input, candidate,
             (system, input, ct) => read(system + "\n" + directive, input, ct), token, feedback,
             literary: true, stopOnRejection: true, limits: policy);

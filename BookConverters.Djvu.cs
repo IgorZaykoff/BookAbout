@@ -1,3 +1,6 @@
+// Собирает страницы DjVu и привязывает текст к их координатам. Экранирование строк нужно для передачи
+// текста утилитам DjVu.
+
 using System.Globalization;
 using System.Text;
 
@@ -27,6 +30,8 @@ internal static partial class BookConverters
         }
     }
 
+    // Сохраняет текстовый слой отдельно от растра страницы. Привязка к размеру исходного изображения нужна
+    // для повторного чтения DjVu.
     private static void AttachPageText(string image, string name, string text, ConversionFolder temp, CancellationToken token)
     {
         using var reader = new StreamReader(image, Encoding.ASCII);

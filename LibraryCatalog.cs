@@ -1,3 +1,6 @@
+// Связывает книги, подготовку и версии пересказов. Ключи этапов и метаданные запуска позволяют
+// отличать результаты разных моделей и маршрутов.
+
 using System.Text.Json;
 namespace BookForm;
 
@@ -85,6 +88,11 @@ public static partial class LibraryCatalog
     internal static RetellingResult ReadResult(string path)
     {
         var result=ResultStore.Read<RetellingResult>(path);ValidateResult(result);
+        if (result.Version == SceneRetelling.Version && result.Integrity is {} integrity &&
+            integrity.Checks.Any(check => check.Kind == "actor-attribution" && check.Summary.StartsWith("Luna сверила", StringComparison.Ordinal)))
+            result = result with { Integrity = integrity with { Checks = integrity.Checks.Select(check =>
+                check.Kind == "actor-attribution" && check.Summary.StartsWith("Luna сверила", StringComparison.Ordinal)
+                    ? check with { Summary = check.Summary.Replace("Luna сверила", "Модель не записана. Проверены", StringComparison.Ordinal) } : check).ToArray() } };
         // Presentation is rebuilt from the intact, stamped document, without regenerating content.
         if(result.Nonfiction is {} document && document.VerificationHash == Nonfiction.Stamp(document))
             result=Nonfiction.Project(ReaderThesisLayout.Arrange(document),result.SourceLength);

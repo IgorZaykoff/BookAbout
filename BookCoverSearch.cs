@@ -1,3 +1,6 @@
+// Ищет недостающую обложку по библиографическим данным. ISBN, автор и название помогают отсечь похожее
+// издание перед сохранением изображения в папке книги.
+
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -11,6 +14,8 @@ internal sealed class BookCoverSearch(HttpClient http)
     private const string OpenLibrary = "https://openlibrary.org";
     private const string Covers = "https://covers.openlibrary.org/b";
 
+    // Поиск применяется к книге без обложки. Загруженные данные должны быть пригодны как изображение до
+    // включения в библиотеку.
     internal async Task<bool> FillMissing(string root, LibraryBook book, CancellationToken token)
     {
         string folder = LibraryCatalog.Resolve(root,book.Folder);

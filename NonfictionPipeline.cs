@@ -1,3 +1,6 @@
+// Оркестрирует подготовку научпопа из материалов книги. Частичные результаты этапов используются при
+// продолжении после остановки.
+
 using System.Diagnostics;
 using System.Text.Json;
 
@@ -15,7 +18,7 @@ public static class NonfictionPipeline
 
     public static async Task<RetellingResult> RunLocal(string root, BookDocument book, IKinshipModel? model, string identity,
         CancellationToken token, IProgress<string>? progress=null, IProgress<ProcessingProgress>? measured=null,
-        LibraryStage[]? stages=null, Action<RetellingResult>? updated=null)
+        LibraryStage[]? stages=null, Action<RetellingResult>? updated=null,string? embedding=null)
     {
         if (!NonfictionLocalModel.Allows(model))
             throw new InvalidOperationException("Научпоп поддерживает только чтение по источнику и локальный редактор LM Studio.");
@@ -36,6 +39,7 @@ public static class NonfictionPipeline
         using var gate = await RequestExecutor.Lock(path,token);
         var document = source.Nonfiction!;
         string editorialInputs = NonfictionCacheInputs.Editor(identity,document);
+        if(!string.IsNullOrWhiteSpace(embedding))editorialInputs=ResultStore.Hash(editorialInputs+"|"+embedding);
         var saved = Stored(path,editorialInputs);
         if (saved != null) { updated?.Invoke(saved); return saved; }
         progress?.Report("Вариант по источнику сохранён. Началась локальная редактура по частям главы.");
@@ -43,7 +47,10 @@ public static class NonfictionPipeline
         WriteInfo(folder,identity,"LM Studio");
         var packets = NonfictionEdition.Plan(document);
         var byId = document.Sources.ToDictionary(s=>s.Id);
-        var relatedIndex = new NonfictionRelatedClaims(Nonfiction.ReadingClaims(document));
+        var claims=Nonfiction.ReadingClaims(document);
+        var semantic=string.IsNullOrWhiteSpace(embedding)?null:await SourceNeighbours.Build(
+            claims.Select((c,i)=>new SourceNeighbours.Passage(i,0,c.Text.Length,c.Text)).ToArray(),root,embedding,token);
+        var relatedIndex = new NonfictionRelatedClaims(claims,semantic);
         int done = 0, calls = 0, sourceOnlyPackets = 0, reusedPackets = 0;
 
         using var editTimer = RetellingAccounting.Span("nonfiction-local-edit-total");

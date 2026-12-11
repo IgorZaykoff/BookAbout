@@ -1,3 +1,6 @@
+// Записывает и открывает пакет .thesis с оригиналом, тезисами и адресами переходов. При открытии
+// проверяет допустимость содержимого архива и размещения записей.
+
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -27,6 +30,8 @@ internal sealed class ThesisPackage(string folder, ReaderPackage files) : IDispo
         return true;
     }
 
+    // Перед записью рассчитывается согласованная пара документов. Публикация архива завершает переносимую
+    // редакцию только после записи вложений.
     internal static void Export(string root, LibraryBook book, LibraryVariant variant, string destination, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -72,15 +77,21 @@ internal sealed class ThesisPackage(string folder, ReaderPackage files) : IDispo
             token.ThrowIfCancellationRequested();
             if (new FileInfo(temporary).Length > EntryLimit)
                 throw new InvalidDataException("Тезис-файл превышает предел 64 МиБ.");
+            // Публикуем законченную копию. Если упаковка или проверка отмены прервалась раньше, прежний файл по
+            // адресу назначения сохраняется.
             File.Move(temporary, target, overwrite: true);
         }
         finally { File.Delete(temporary); }
     }
 
+    // Содержимое архива трактуется как внешний ввод. Для каждого нужного файла проверяются имя и размер,
+    // затем документы открываются из локальной папки пакета.
     internal static ThesisPackage Open(string root, string path, CancellationToken token)
     {
         if (new FileInfo(path).Length > EntryLimit) throw new InvalidDataException("Тезис-файл превышает предел 64 МиБ.");
         using var zip = ZipFile.OpenRead(path);
+        // Ранние пакеты использовали другую пару имён FB2. Выбор схемы имён выполняется один раз для всего
+        // архива.
         string[] names = zip.GetEntry(StandardNames[0]) != null ? StandardNames : LegacyNames;
         var entries = names.Select(zip.GetEntry).ToArray();
         if (zip.Entries.Count != names.Length || entries.Any(entry => entry is null) ||
@@ -105,6 +116,8 @@ internal sealed class ThesisPackage(string folder, ReaderPackage files) : IDispo
         }
     }
 
+    // Ограничение на объём должно действовать при копировании распакованного содержимого. Это важно также
+    // при отмене чтения большого файла.
     private static void Extract(ZipArchiveEntry entry, string destination, CancellationToken token)
     {
         using var source = entry.Open();

@@ -1,3 +1,6 @@
+// Управляет редактируемой копией книги и границами фрагментов. Перед переходом к тезисам учитывает
+// несохранённые изменения, от которых зависят адреса оригинала.
+
 using RetellsMello.Fb2Reader.TwoPages;
 namespace BookForm;
 
@@ -159,12 +162,16 @@ public partial class BookSettingsForm
         try{ResultStore.Text(editionPath,preparationText.Rtf!);dirtyEdition=false;saveEdition.Enabled=false;bookStatus.Text="Изменения сохранены в рабочей копии книги.";_=RestoreStageView();return true;}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){MessageBox.Show(this,ex.Message,"Сохранение книги");return false;}
     }
+    // Перед заменой исходного текста проверяет, остались ли несохранённые изменения. Все построенные по
+    // тексту позиции зависят от выбранной редакции.
     bool ConfirmEdition()
     {
         if(!dirtyEdition)return true;
         var answer=MessageBox.Show(this,"Сохранить изменения текста книги?",Text,MessageBoxButtons.YesNoCancel);
         return answer==DialogResult.No || answer==DialogResult.Yes && SaveEdition();
     }
+    // Восстанавливает рабочий текст вместе с относящейся к нему разметкой. Переключение книги не должно
+    // переносить границы из прежней редакции.
     async Task LoadEdition(BookDocument book,string folder)
     {
         loadingEdition=true;
@@ -317,6 +324,8 @@ public partial class BookSettingsForm
         seamStatus.Text = $"Готово · {result.Paragraphs} абз. · {result.End:N0} символов · {result.Plan.Final.Length} фрагм. · сдвигов Gemma 12B: {moved}.";
     }
 
+    // Связывает последовательные стадии обработки фрагментов с общим запуском из интерфейса. Отмена и
+    // обновления состояния относятся ко всей этой операции.
     private async Task<bool> RunFragmentBatch(CancellationToken token, Action literaryStarted)
     {
         if (LoadedBook is not { } book || editionPath == null) return false;
@@ -389,6 +398,8 @@ public partial class BookSettingsForm
         });
     }
 
+    // Показывает результат обновившегося фрагмента по его месту в наборе. Порядок завершения фоновых задач
+    // может отличаться от порядка строк на экране.
     private void ShowDraftUpdate(FragmentThesisWorkflow.DraftUpdate update)
     {
         seamStatus.Text = update.Message;

@@ -1,3 +1,6 @@
+// Ограничивает размер таблицы на экране одной страницей. Перевод между номером записи и позицией
+// внутри страницы сохраняет выбор при навигации.
+
 namespace BookForm;
 
 // Keep the native accessibility tree bounded even for books with millions of sentences.

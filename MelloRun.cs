@@ -1,3 +1,6 @@
+// Хранит состояние выполнения для рабочего стола. Прогресс, квитанции и ошибки относятся к конкретному
+// рецепту запуска и его этапам.
+
 using System.Diagnostics;
 
 namespace BookForm;
@@ -70,6 +73,8 @@ internal sealed class MelloMeter : IDisposable
             stages.TryAdd(title, new(title, 0, 0, 0, 0));
     }
 
+    // Связывает квитанцию реального обращения с активным этапом. Именно эта связь нужна для отображения
+    // запросов и денег в разрезе стадий.
     internal (string Run, string Book, string Stage) ReceiptContext()
     {
         lock (gate) return (id,recipe.BookId,stage);

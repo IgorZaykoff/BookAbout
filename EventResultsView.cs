@@ -1,3 +1,6 @@
+// Отображает список событий и выбранные сведения о них. Перестроение списка учитывает текущий граф и
+// выделенное событие.
+
 namespace BookForm;
 
 public sealed class EventResultsView : UserControl

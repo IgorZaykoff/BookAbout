@@ -1,3 +1,6 @@
+// Объединяет операции графовых тезисов и открывает сохранённые материалы этапов. Для чтения собирает
+// текст вместе со ссылками на оригинал.
+
 using System.Text.Json;
 using BookForm.Providers;
 
@@ -34,6 +37,7 @@ internal sealed class GraphThesisWorkflow(GraphThesisWorkflow.Options options,
     {
         var (root, book, text, share, target, embedding, model, _, _) = options;
         string identity = ExperimentEntities.Policy + "\n" + target + "\n" + model + "\n" + share + "\n" + text;
+        identity += PromptCatalog.Revision(options.FastLocal ? PromptRoute.FastGraph : PromptRoute.Graph);
         if(options.ProfileKey.Length>0 && !options.ProfileKey.EndsWith("/Economy",StringComparison.Ordinal))
             identity=options.ProfileKey+"\n"+identity;
         string parent = LibraryCatalog.BookExperimentsFolder(root, ResultStore.BookId(book));
@@ -56,6 +60,8 @@ internal sealed class GraphThesisWorkflow(GraphThesisWorkflow.Options options,
     internal static bool PlanAvailable(string structureFile) => File.Exists(structureFile) &&
         ExperimentRetellingPlan.HasMaterial(ResultStore.Read<ExperimentRetellingPlan.Structure>(structureFile));
 
+    // Фиксирует данные текущей публикации для ридера. После смены рабочей вкладки пакет должен по-прежнему
+    // указывать на оригинал своей книги.
     internal static Func<ReaderPackage?>? CapturePackage(Options options)
     {
         if (SavedGraph(Folder(options)) is not { } graph) return null;
@@ -190,6 +196,7 @@ internal sealed class GraphThesisWorkflow(GraphThesisWorkflow.Options options,
         if (stage == Stage.Dependencies)
         {
             var registry = ResultStore.Read<ExperimentEntities.Result>(RegistryPath);
+            registry=SourcePreflight.PrepareRegistry(registry,options.Text,RegistryPath);
             var graph = await ExperimentDependencyGraph.Run(options.Text, registry, folder,
                 Ask, updates, token, await model.WorkersFor("graph-local-1", token));
             return new(stage, graph.Nodes.Length > 0,
@@ -200,6 +207,7 @@ internal sealed class GraphThesisWorkflow(GraphThesisWorkflow.Options options,
         {
             var registry = ResultStore.Read<ExperimentEntities.Result>(RegistryPath);
             var graph = ResultStore.Read<ExperimentDependencyGraph.Graph>(graphPath);
+            graph=SourcePreflight.PrepareGraph(graph,options.Text,registry.SourceEnd,graphPath);
             var structure = await ExperimentRetellingPlan.Form(options.Text, registry, graph, graphPath, Ask, updates, token,
                 clarifyRoles: PreparationChecksEnabled, workers: await model.WorkersFor("structure-1", token));
             int unresolved = structure.Sections.SelectMany(s => s.Groups).SelectMany(g => g.Items)
@@ -210,7 +218,7 @@ internal sealed class GraphThesisWorkflow(GraphThesisWorkflow.Options options,
         }
 
         string planFile = ExperimentRetellingPlan.PlanPath(graphPath, options.Illustrations);
-        var selected = ResultStore.Read<ExperimentRetellingPlan.Plan>(planFile);
+        var selected = SourcePreflight.PreparePlan(ResultStore.Read<ExperimentRetellingPlan.Plan>(planFile),options.Text,planFile);
         if (stage == Stage.Writing)
         {
             var draft = await ExperimentRetellingText.Write(selected, planFile, Ask, updates, token, await model.WorkersFor("theses-write-0001", token));

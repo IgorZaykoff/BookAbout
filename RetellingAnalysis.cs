@@ -1,3 +1,6 @@
+// Организует полный художественный пересказ и сохранение частей. Отпечаток исходной подготовки
+// определяет, какой результат подходит для продолжения.
+
 using System.Text.Json;
 using System.Text.Encodings.Web;
 namespace BookForm;
@@ -7,7 +10,7 @@ public static class RetellingAnalysis
     static readonly JsonSerializerOptions Json=new(){Encoder=JavaScriptEncoder.UnsafeRelaxedJsonEscaping};
     static string Serialize(object value)=>JsonSerializer.Serialize(value,Json);
     public static string Fingerprint(KinshipGraph people,EventGraph events,string version=RetellingProtocol.Version)=>ResultStore.Hash(Serialize(new{Version=version,Characters=EventAnalysis.Fingerprint(people),Events=events}));
-    public static string Folder(string chunks,KinshipGraph people,EventGraph events,string provider,string model,LibraryStage[]? stages=null)=>LibraryCatalog.SelectRunFolder(Path.Combine(chunks,"retelling",ResultStore.Hash(Fingerprint(people,events)+"|"+provider+"|"+model)),stages);
+    public static string Folder(string chunks,KinshipGraph people,EventGraph events,string provider,string model,LibraryStage[]? stages=null)=>LibraryCatalog.SelectRunFolder(Path.Combine(chunks,"retelling",ResultStore.Hash(Fingerprint(people,events)+"|"+provider+"|"+model+PromptCatalog.Revision(PromptRoute.LiteraryTools))),stages);
     public static async Task<RetellingResult> Run(BookDocument book,IReadOnlyList<TextChunk> chunks,string chunkFolder,KinshipGraph people,EventGraph events,
         string provider,string model,string mode,IKinshipModel llm,IProgress<string>? progress,Action<RetellingResult>? updated,CancellationToken token,IProgress<ProcessingProgress>? measured=null,LibraryStage[]? stages=null,bool revise=false)
     {
@@ -58,6 +61,11 @@ public static class RetellingAnalysis
             if(currentResult&&ResultReadiness.TransitionsCurrent(saved)&&mode!="about"&&saved.IntegrityPolicy==MaterialRetellingReview.Policy&&saved.Integrity?.Complete==true&&!saved.Parts.Any(p=>MaterialRetellingReview.NeedsCorrection(p.Issues)&&p.CorrectionPolicy!=PlanCoverage.CorrectionPolicy)&&
                 (saved.Integrity.Passed==false&&saved.Completed==saved.Total&&saved.Parts.Length==saved.Total||volumeReady||saved.Completed==saved.Total&&saved.Parts.Length==saved.Total&&saved.Total>0&&saved.Parts.All(p=>p.VolumePolicy==RetellingVolume.PlanPolicy)))return saved;
         }
+        string auditPath=Path.Combine(folder,"preparation-source-preflight.json");
+        var sourceCheck=new SourcePreflight(book.Text,auditPath);
+        foreach(var unit in work)foreach(var line in unit.Lines)
+            sourceCheck.Resolve(new(line.Start,line.End,line.Text),line.Start,line.End,unit.Key);
+        sourceCheck.Save(auditPath);
         int restored=work.Count(w=>File.Exists(Path.Combine(prepared,w.Key+".json")));
         measured?.Report(new("Пересказ: подготовка эпизодов",restored,work.Count,WorkflowPhase.Selection){Step="prepare"});
         object preparedGate=new();int finishedPreparation=restored;
@@ -71,7 +79,8 @@ public static class RetellingAnalysis
         // against the original before selecting/compressing any narrative notes.
         var originalCards=preparedGroups.SelectMany(x=>x).ToArray();
         ResultStore.Write(workPath,originalCards.Select(c=>c.Work).ToArray());
-        var coveredCards=await PlanCoverage.Run(originalCards,events,folder,Request,token,measured,llm.Parallelism);
+        var verifiedCards=SourcePreflight.PrepareCards(originalCards,book.Text,folder);
+        var coveredCards=await PlanCoverage.Run(verifiedCards,events,folder,Request,token,measured,llm.Parallelism);
         foreach(var card in coveredCards){
             cards.Add(card);warnings.AddRange(card.Warnings);AddSources(card.Work);
             foreach(var fact in card.Facts)references[fact.Id]=new(fact.Id,fact.Text,card.Work.Lines.Where(l=>fact.Evidence.Contains(l.Sentence)).Select(RetellingProtocol.SourceId).ToArray());
@@ -241,7 +250,7 @@ public static class RetellingAnalysis
                     try{
                         var affected=issues.Any(x=>x.Paragraph==0)?Enumerable.Range(0,draft.Paragraphs.Length).ToArray():issues.Where(x=>x.Paragraph>0&&x.Paragraph<=draft.Paragraphs.Length).Select(x=>x.Paragraph-1).Distinct().Order().ToArray();
                         var patchRaw=await Request(mode+"-critical-repair-"+task.Key,RetellingProtocol.Repair+"\n"+MaterialRetellingReview.CriticalCorrectionMarker+"\n"+MaterialRetellingReview.CorrectionGuidance+
-                            "\nPARAGRAPH PATCH: Return only replacements for patchParagraphs, exactly one per entry, in the supplied order. Keep all correct content and wording, making minimal edits to resolve the concrete issues. Do NOT compress or change unrelated sentences. The original full candidate is context; do not return other paragraphs. Restore all source-supported required meanings. Length here is advisory; content preservation takes precedence.",
+                            PromptSupplement.ParagraphPatch.Text,
                             new{original=input,candidate=draft,patchParagraphs=affected.Select(n=>new{paragraph=n+1,draft.Paragraphs[n].Text}),issues,sourceEvidence=SourceEvidence(draft),outputTarget=Math.Max(task.Target,affected.Sum(n=>draft.Paragraphs[n].Text.Length)),policy=PlanCoverage.CorrectionPolicy});
                         var patch=RetellingVariantGate.Read(patchRaw,ignoreEmptyParagraphs:true);
                         if(patch.Length!=affected.Length||patch.Any(p=>p.Length!=1))throw new InvalidDataException("Ответственное исправление вернуло неверное число абзацев; исходный текст сохранён.");
@@ -340,7 +349,7 @@ public static class RetellingAnalysis
                         var aliases=group.Select((n,i)=>new{id=n.Id,alias="r"+(i+1)}).ToDictionary(x=>x.alias,x=>x.id);
                         string rejected=path+".rejected.json";int attempt=File.Exists(rejected)?ResultStore.Read<int>(rejected):0;
                         string raw=await Request(key,RetellingProtocol.Digest,new{notes=group.Select((n,i)=>new{Id="r"+(i+1),n.Text}),attempt,
-                            feedback=attempt>0?"The previous overview did not shrink enough. Combine related notes; aim for one third of their total length while retaining every main development.":""});
+                            feedback=attempt>0?PromptSupplement.ShrinkSynopsis.Text:""});
                         using var doc=JsonDocument.Parse(raw);
                         notes=RetellingProtocol.Parse<RetellingReference[]>(doc.RootElement.GetProperty("notes").GetRawText());
                         var allowed=aliases.Keys.ToHashSet();notes=notes.Where(n=>n!=null&&!string.IsNullOrWhiteSpace(n.Text)&&n.Sources?.Any(allowed.Contains)==true).Select((n,i)=>n with{Id=key+":"+i,Sources=n.Sources.Where(allowed.Contains).Select(id=>aliases[id]).Distinct().ToArray()}).ToArray();
@@ -376,9 +385,13 @@ public static class RetellingAnalysis
         }
     }
     static string VolumeWarning(int actual,int target)=>$"Объём вне допуска: {actual:N0} символов при цели {target:N0}; требуется {Math.Ceiling(target*.85):N0}–{Math.Floor(target*1.15):N0}. Готовность не подтверждена; сохранённые этапы и текст доступны для продолжения.";
+    // Решает, можно ли продолжить с уже сохранённой части. Простого наличия текста недостаточно, когда её
+    // проверка осталась незавершённой.
     internal static bool PartReady(RetellingPart part)=>part.Reviewed&&part.IntegrityVerified&&part.Paragraphs.Length>0&&
         part.Paragraphs.All(p=>p.IntegrityChecked)&&!part.Issues.Any(i=>i.Severity is "error" or "uncertain");
     static bool Splittable(Exception e)=>e is StoryBudgetException||e is GenerationInterruptedException{Reason:"length" or "repetition"};
     static bool ReviewFailure(Exception e,CancellationToken token)=>e is IOException or InvalidDataException or JsonException or System.Net.Http.HttpRequestException||e is OperationCanceledException&&!token.IsCancellationRequested;
+    // Проверяет адреса свидетельств в тексте задачи. Дальнейшие замечания и читательские переходы должны
+    // вести к исходному фрагменту.
     static List<RetellingIssue> CheckSources(RetellingDraft draft,HashSet<string> allowed)=>draft.Paragraphs.Select((p,i)=>new{p,i}).Where(x=>x.p.Sources.Length==0||x.p.Sources.Any(s=>!allowed.Contains(s))).Select(x=>new RetellingIssue(x.i+1,"error","У абзаца отсутствуют корректные ссылки на исходные материалы.")).ToList();
 }

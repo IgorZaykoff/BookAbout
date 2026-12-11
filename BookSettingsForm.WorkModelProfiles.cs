@@ -1,3 +1,6 @@
+// Связывает профиль и лимит платных запросов с конкретным маршрутом. Переопределения пользователя
+// сохраняются вместе с этим выбором.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -31,6 +34,8 @@ public partial class BookSettingsForm
         { AppLog.Write("work.models.save.failed", error: e); }
     }
 
+    // Хранит выбор в контексте конкретного маршрута. Независимые настройки художественных и
+    // научно-популярных работ не должны подменять друг друга.
     private void SetWorkSelection(BookWorkRoute route, WorkModelSelection selection)
     {
         workModels[route] = selection;

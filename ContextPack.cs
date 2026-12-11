@@ -1,3 +1,6 @@
+// Укладывает материалы в доступный входной контекст. Текст и дополнительная информация конкурируют за
+// один бюджет запроса.
+
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Encodings.Web;
@@ -8,6 +11,7 @@ namespace BookForm;
 // stay unchanged; only repeated long text values move into the table.
 internal static class ContextPack
 {
+    [BookPrompt(PromptRoute.All, "Передача источников · чтение компактной таблицы ссылок")]
     internal const string Instructions="\nCONTEXT TABLE: _sourceTable contains original text. A value {\"$source\":\"sN\"} means exactly that table string, not missing evidence. Resolve it before reasoning. Keep original source IDs in the output; table keys are not citation IDs.\n";
     private static readonly JsonSerializerOptions Json=new(){Encoder=JavaScriptEncoder.UnsafeRelaxedJsonEscaping};
     internal static string Pack(string input)

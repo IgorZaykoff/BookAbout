@@ -1,3 +1,6 @@
+// Формирует быстрый граф пакетами исходных фрагментов. Ссылки на первоисточник проходят через
+// ускоренный маршрут вместе с содержанием карточек.
+
 using System.Text.Encodings.Web;
 using BookForm.Providers;
 using System.Text.Json;
@@ -22,10 +25,10 @@ internal sealed partial class FastGraphTheses(Options options,string folder,Func
     private static readonly JsonSerializerOptions Json=new(){Encoder=JavaScriptEncoder.UnsafeRelaxedJsonEscaping,PropertyNameCaseInsensitive=true};
     string Registry=>Path.Combine(folder,"entities.json");
     string Cards=>Path.Combine(folder,"cards.json");
+    SourceNeighbours? neighbours;
     string Slice(Source s)=>options.Text[s.Start..s.End];
     Evidence Cite(Source s)=>new(s.Start,s.End,Slice(s));
-    static string Meaning(SavedCard c)=>string.IsNullOrWhiteSpace(c.Condition)||c.Text.Contains(c.Condition,StringComparison.OrdinalIgnoreCase)
-        ?c.Text:c.Text+" "+c.Condition;
+    static string Meaning(SavedCard c)=>ReadingEvidence.WithCondition(c.Text,c.Condition);
     static bool Remote(string model)=>BookForm.Providers.CloudModelClient.IsCloud(model)||
         model.StartsWith(BookForm.Providers.GigaChatClient.Prefix,StringComparison.Ordinal)||ThesisGateway.ForWriter(model)!=null;
 
@@ -63,7 +66,11 @@ internal sealed partial class FastGraphTheses(Options options,string folder,Func
                 current.Add(new(++id,start,end));start=end;
             }
         }
-        Flush();return packets.ToArray();
+        Flush();
+        var check=new SourcePreflight(options.Text);
+        foreach(var source in packets.SelectMany(p=>p.Sources)) check.Slice(source.Start,source.End,source.Id.ToString());
+        check.Save(Path.Combine(folder,"packet-source-preflight.json"));
+        return packets.ToArray();
     }
 
     static async Task<T> Ask<T>(IThesisModel model,string operation,string prompt,object input,string path,T fallback,CancellationToken ct)
@@ -85,9 +92,9 @@ internal sealed partial class FastGraphTheses(Options options,string folder,Func
         string file=Path.Combine(folder,"packets",packet.Number+".json");
         if(File.Exists(file))return ResultStore.Read<SavedCard[]>(file);
         var reply=await Ask<Reply>(model,fragments?"fast-fragment-cards":"fast-graph-cards",
-            fragments ? "Дай готовые к чтению тезисы фрагмента по порядку. Верни JSON {cards:[{source,claim,condition,concept,example,exampleSource}]}. source — номер абзаца. Сохрани условия, авторство и степень уверенности. Пример необязателен; укажи его абзац. Каждый тезис должен быть понятен самостоятельно." :
-            "Выдели основные разные тезисы автора из всего пакета по порядку, обычно 3–8. source — номер абзаца-источника. claim — законченная мысль с авторством и модальностью, concept — короткое понятие. condition — существенная оговорка или пусто. example — конкретный пример или пусто, exampleSource — его абзац или 0. needs — порядковый номер другой карточки В ОТВЕТЕ (с 1), только если тезис явно опирается на неё; иначе 0. relation — посылка, условие, определение, возражение или оговорка. Не превращай корреляцию в причину.",
-            packet.Sources.Select(s=>new{source=s.Id,text=Slice(s)}),folder,new Reply([]),ct);
+            (fragments ? PromptSupplement.FragmentCards.Text : PromptSupplement.GraphCards.Text)+PromptSupplement.ClaimEvidence.Text,
+            packet.Sources.Select(s=>new{source=s.Id,text=Slice(s),qualifications=ReadingEvidence.Anchors(Slice(s),2),
+                earlierReadingHint=neighbours?.Hint(s.Id)}),folder,new Reply([]),ct);
         var byId=packet.Sources.ToDictionary(s=>s.Id);
         var cards=new List<SavedCard>();
         string Key(int n)=>$"p{packet.Number}-t{n}";
@@ -111,7 +118,9 @@ internal sealed partial class FastGraphTheses(Options options,string folder,Func
 
     async Task<Result> Entities(IProgress<Update> progress,CancellationToken ct)
     {
-        var packets=Pack();await using var model=await Local(Stage.Entities,progress,ct);
+        var packets=Pack();
+        if(packets.Any(p=>!File.Exists(Path.Combine(folder,"packets",p.Number+".json"))))await PrepareNeighbours(packets,ct);
+        await using var model=await Local(Stage.Entities,progress,ct);
         var all=new SavedCard[packets.Length][];int done=0;
         await Parallel.ForEachAsync(packets,new ParallelOptions{CancellationToken=ct,MaxDegreeOfParallelism=await model.WorkersFor("fast-graph-cards", ct)},async(p,t)=>{
             all[p.Number-1]=await Analyze(p,model,t);
@@ -124,6 +133,14 @@ internal sealed partial class FastGraphTheses(Options options,string folder,Func
         {Fragments=packets.Select(p=>new FragmentBoundaries.Fragment(p.Sources[0].Id,p.Sources[^1].Id+1,p.Sources[0].Start,p.Sources[^1].End)).ToArray()};
         ResultStore.Write(Cards,cards);ResultStore.Write(Registry,registry);
         return new(Stage.Entities,true,$"Сохранено тезисов: {cards.Length}. Пакетов: {packets.Length}.",Entities:registry);
+    }
+
+    async Task PrepareNeighbours(Packet[] packets,CancellationToken token)
+    {
+        var passages=packets.SelectMany(p=>p.Sources).Select(s=>new SourceNeighbours.Passage(s.Id,s.Start,s.End,Slice(s))).ToArray();
+        neighbours=await SourceNeighbours.Build(passages,options.Root,options.Embedding,token);
+        ResultStore.Write(Path.Combine(folder,"source-neighbours.json"),new {neighbours.Mode,
+            Matches=passages.Select(p=>new{p.Id,Earlier=neighbours.Earlier(p.Id)?.Id}).Where(p=>p.Earlier.HasValue)});
     }
 
     Result Dependencies()
@@ -207,7 +224,7 @@ internal sealed partial class FastGraphTheses(Options options,string folder,Func
                 foreach(var batch in items.Chunk(12))
                 {
                     var reply=await Ask<ExperimentRetellingText.Reply>(model,"fast-graph-write",
-                        "Напиши на русском по одному короткому и понятному абзацу на каждый id. Свяжи мысли по порядку. Сохрани примеры, авторство и условия, не усиливай причинность. Верни rows с id и text.",
+                        PromptSupplement.GraphProse.Text,
                         batch.Select(i=>new{i.Id,i.Role,i.Meaning,i.Conditions}),folder,new ExperimentRetellingText.Reply([]),t);
                     foreach(var i in batch)
                     {
@@ -224,6 +241,8 @@ internal sealed partial class FastGraphTheses(Options options,string folder,Func
         return new(Stage.Writing,true,$"Написано частей: {parts.Length}.",Plan:plan,Draft:draft);
     }
 
+    // Сверяет подготовленное изложение перед выдачей читателю. Адреса проверенного материала остаются
+    // привязанными к тезисам быстрого графа.
     async Task<Result> ReviewStage(Plan plan,string file,IProgress<Update> progress,CancellationToken ct)
     {
         string accepted=ExperimentRetellingText.AcceptedPath(file);
@@ -242,7 +261,7 @@ internal sealed partial class FastGraphTheses(Options options,string folder,Func
         await using var model=await Local(Stage.Review,progress,ct);
         var corrections = await ParallelWork.Map(sample.Chunk(2).ToArray(), await model.WorkersFor("fast-graph-review", ct), async batch => {
             var audit=await Ask<ExperimentRetellingText.Audit>(model,"fast-graph-review",
-                "Сравни тезис с источником. Проверь причинность, оговорки и авторство. Только смысловые искажения. Верни verdicts для каждого id: id, ok, reason.",
+                PromptSupplement.GraphAudit.Text,
                 batch.Select(i=>new{i.Id,draft=rows[i.Id].Text,original=i.Evidence[0].Quote}),folder,new ExperimentRetellingText.Audit([]),ct);
             return batch.Where(i=>audit.Verdicts?.FirstOrDefault(v=>v?.Id==i.Id)?.Ok!=true).ToArray();
         }, ct);
@@ -259,7 +278,7 @@ internal sealed partial class FastGraphTheses(Options options,string folder,Func
         if(stage==Stage.Dependencies)return Dependencies();
         if(stage==Stage.Structure)return StructureStage(graph);
         string file=PlanPath(graph,options.Illustrations);
-        var plan=ResultStore.Read<Plan>(file);
+        var plan=SourcePreflight.PreparePlan(ResultStore.Read<Plan>(file),options.Text,file);
         return stage==Stage.Writing?await WriteStage(plan,file,progress,ct):await ReviewStage(plan,file,progress,ct);
     }
 }

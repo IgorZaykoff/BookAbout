@@ -1,3 +1,6 @@
+// Разбирает разделы FB2, встроенные изображения и примечания в модель ридера. Идентификаторы элементов
+// нужны для навигации и восстановления ссылок.
+
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -93,6 +96,8 @@ public static partial class Fb2Parser
         return book;
     }
 
+    // Встроенные ресурсы адресуются идентификаторами FB2. При дальнейшем разборе тело книги ссылается на
+    // них через элементы изображения.
     private static void ReadBinaries(XElement root, Fb2Book book, XNamespace fb)
     {
         foreach (var binary in root.Elements(fb + "binary"))
@@ -338,6 +343,8 @@ public static partial class Fb2Parser
         items.RemoveAll(item => item.ImageId is null && item.Text.Length == 0);
     }
 
+    // Объединяет соседние элементы с совместимым оформлением. Значимые переходы между стилями должны
+    // сохраниться для ридера.
     private static IReadOnlyList<BookInline> MergeAdjacentInlines(IReadOnlyList<BookInline> source)
     {
         var result = new List<BookInline>();
@@ -357,6 +364,8 @@ public static partial class Fb2Parser
     private static int PositiveInt(string? value) =>
         int.TryParse(value, out var parsed) && parsed > 0 ? parsed : 1;
 
+    // Выделяет тело книги с примечаниями, чтобы сноски можно было разрешать отдельно от линейной
+    // последовательности глав.
     private static bool IsNotesBody(XElement body)
     {
         var name = ((string?)body.Attribute("name"))?.Trim();

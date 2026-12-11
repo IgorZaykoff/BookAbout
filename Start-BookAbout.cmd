@@ -1,4 +1,6 @@
 @echo off
+rem Use this checkout's library and executable. A source checkout refreshes the build before launch.
+
 setlocal
 set "BOOKABOUT_DATA_ROOT=%~dp0data"
 if not defined BOOKABOUT_OPENAI_KEY_FILE if exist "%~dp0key.txt" set "BOOKABOUT_OPENAI_KEY_FILE=%~dp0key.txt"

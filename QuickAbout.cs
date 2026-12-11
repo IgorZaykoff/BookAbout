@@ -1,3 +1,6 @@
+// Готовит короткий обзор по выборке из книги. Выделяет разделы ответа и сохраняет вариант вместе с
+// данными о модели и объёме.
+
 using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Text;
@@ -26,6 +29,7 @@ public static class QuickAbout
         ("genreAndRelated", "Жанр и близкие произведения")
     ];
 
+    [BookPrompt(PromptRoute.Overview, "Обзор · сюжет, оригинальность, качество прозы и аналоги")]
     public const string Prompt = """
         BOOK_QUICK_ABOUT_V4
         Напиши по-русски быстрый обзор книги для читателя, который решает, читать ли её. Используй выборку от начала
@@ -63,6 +67,7 @@ public static class QuickAbout
         Если передано correction, следуй замечанию. Верни все четыре раздела.
         """;
 
+    [BookPrompt(PromptRoute.Overview, "Обзор · дополнение короткого ответа")]
     internal const string SupplementPrompt = """
         BOOK_QUICK_ABOUT_SUPPLEMENT_V4
         Обзор уже написан, но ему не хватает объёма. Верни только новые самостоятельные абзацы для добавления к разделам.
@@ -88,11 +93,15 @@ public static class QuickAbout
         ? $"{result.Actual:N0} знаков с пробелами"
         : $"{LegacyCount(result.Text):N0} знаков без пробелов";
 
+    // Описание охвата зависит от версии обзора. Для раннего формата читателю сообщается,
+    // что знакомство построено по выборке фрагментов и может не охватить развязку.
     public static string ResultScope(RetellingResult result) => HasSectionHeadings(result) ? Scope :
         "Предварительное знакомство по фрагментам оригинала. Развязка не раскрывается.";
 
     private static int LegacyCount(string text) => text.Count(c => !char.IsWhiteSpace(c));
 
+    // Оценивает готовность сохранённого быстрого обзора в контексте его собственного маршрута и требований
+    // к результату.
     public static bool Ready(RetellingResult result)
     {
         if (result.Mode != Mode || !result.Complete || result.IntegrityPolicy != result.Version ||
@@ -123,6 +132,8 @@ public static class QuickAbout
         return StoryProtocol.Obj(Outline.Select(item => (item.Field, section)).ToArray());
     }
 
+    // Выбирает фрагменты из разных частей книги в пределах бюджета быстрого обзора. Это ограничивает объём
+    // чтения без привязки к одному началу книги.
     internal static Excerpt[] Samples(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) throw new InvalidDataException("В книге нет текста для обзора.");
@@ -150,7 +161,7 @@ public static class QuickAbout
 
     private static string ResultFolder(string root, string bookId, string fingerprint, string identity, string version = Version) =>
         Path.Combine(root, "books", bookId, "chunks", ResultStore.Hash(version + "|" + fingerprint), "retelling",
-            ResultStore.Hash(version + "|" + identity));
+            ResultStore.Hash(version + "|" + identity + PromptCatalog.Revision(PromptRoute.Overview)));
 
     internal static SavedOverview? Restore(string root, BookDocument book, string identity)
     {
@@ -189,6 +200,10 @@ public static class QuickAbout
             return saved;
         }
         var excerpts = Samples(book.Text);
+        string audit=Path.Combine(folder,"source-preflight.json");
+        var check=new SourcePreflight(book.Text,audit);
+        foreach(var excerpt in excerpts)check.Resolve(new(excerpt.Start,excerpt.End,excerpt.Text),excerpt.Start,excerpt.End,"обзор");
+        check.Save(audit);
         var savedHints = QuickAboutHints.Saved(root,bookId);
         string bookFolder = Path.Combine(root, "books", bookId);
         if (!File.Exists(Path.Combine(bookFolder, "book.json")) || !File.Exists(Path.Combine(bookFolder, "library-book.json")))
@@ -266,8 +281,8 @@ public static class QuickAbout
                 shortDraft = null;
                 expectedCharacters = Target;
                 correction = new(truncated
-                    ? "Достигнут лимит ответа. Напиши краткий обзор: один-два абзаца в каждом из четырёх разделов. Заверши JSON."
-                    : "Нужны четыре непустых массива plot, plotOriginality, writing, genreAndRelated с законченными абзацами. Выведи только JSON.", null);
+                    ? PromptSupplement.ShortOverview.Text
+                    : PromptSupplement.OverviewFields.Text, null);
                 continue;
             }
 
@@ -280,8 +295,8 @@ public static class QuickAbout
             shortDraft = result.Actual < MinimumCharacters ? answer : null;
             expectedCharacters = shortDraft == null ? Target : change;
             correction = new(shortDraft == null
-                ? $"Получилось {result.Actual} знаков с пробелами, допустимо до {MaximumCharacters}. Сократи обзор до сути. Сохрани четыре раздела."
-                : $"Получилось {result.Actual} знаков с пробелами, нужно хотя бы {MinimumCharacters}. Добавь конкретики к фабуле и оценке письма.", answer);
+                ? PromptSupplement.OverviewTrim.Format(("Actual", result.Actual), ("MaximumCharacters", MaximumCharacters))
+                : PromptSupplement.OverviewExpand.Format(("Actual", result.Actual), ("MinimumCharacters", MinimumCharacters)), answer);
         }
         if (best != null)
         {
@@ -301,6 +316,8 @@ public static class QuickAbout
 
     private static bool Fits(int characters) => characters is >= MinimumCharacters and <= MaximumCharacters;
 
+    // Выбирает завершённые абзацы из полученного ответа. Это позволяет учитывать полезный текст при
+    // ограничении длины генерации.
     private static Reply? ReadCompletedParagraphs(string path)
     {
         try

@@ -1,3 +1,6 @@
+// Извлекает сущности из окон исходного текста. Нормализация ответов сохраняет связь узлов с их местом
+// в книге.
+
 using System.Text.Json;
 using BookForm.Providers;
 
@@ -8,6 +11,7 @@ internal static class ExperimentEntities
     internal const string Policy = "entities-v2-shared-boundaries";
     internal const int TargetFragmentSize = 2000;
     private const int BatchSize = 6500;
+    [BookPrompt(PromptRoute.Graph, "1. Сущности · выделение понятий")]
     private const string Prompt = """
         Выдели важные сущности научно-популярного текста: объекты обсуждения, понятия,
         явления, модели, методы, организации, носителей существенных позиций.
@@ -119,6 +123,8 @@ internal static class ExperimentEntities
         return result;
     }
 
+    // Одно окно обработки имеет собственную область допустимых карточек. Результат должен быть восстановим
+    // по содержимому окна и исходным адресам.
     private static async Task<Reply> ReadWindow(string text, int start, int end, string operation,
         string directory, ExperimentRetellingText.Ask ask, CancellationToken token, string branch = "")
     {

@@ -1,3 +1,6 @@
+// Заполняет полку книг и список версий переработки. Открытие оригинала и экспорт выбранного результата
+// используют разные записи каталога.
+
 using System.Diagnostics;
 namespace BookForm;
 
@@ -97,6 +100,8 @@ public partial class BookSettingsForm
         FormClosing+=(_,e)=>{if(changingLibrary)e.Cancel=true;};
         ShowLibraryDetails();
     }
+    // Чтение каталога и публикация списка разделены. При обновлении важны выбранный объект и жизненный
+    // цикл открытого окна.
     internal async Task RefreshLibraryAsync(bool rebuild=false)
     {
         if(refreshingLibrary||changingLibrary)return;refreshingLibrary=true;libraryRefresh.Enabled=false;libraryStatus.Text="Читаю сохранённую библиотеку…";
@@ -112,6 +117,8 @@ public partial class BookSettingsForm
             var row=libraryBooks.Rows.Cast<DataGridViewRow>().FirstOrDefault(r=>(r.Tag as LibraryBook)?.Id==selected);if(row!=null)libraryBooks.CurrentCell=row.Cells[0];
         }finally{updatingLibrary=false;}ShowLibraryVariants();
     }
+    // Для выделенной книги отделяет разные варианты результата. Выбор редакции определяет дальнейшее
+    // чтение или экспорт.
     void ShowLibraryVariants()
     {
         string? selected=SelectedLibraryVariant?.Id;updatingLibrary=true;
@@ -271,6 +278,8 @@ public partial class BookSettingsForm
         finally{openingReader=false;}
     }
 
+    // Пакет открывается как связанная пара документов. Время жизни распакованных ресурсов должно
+    // охватывать всё окно чтения.
     internal async Task OpenThesisFileAsync(string path)
     {
         if (openingReader) return;

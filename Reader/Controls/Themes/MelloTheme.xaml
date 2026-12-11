@@ -1,3 +1,5 @@
+<!-- Общие ресурсы темы Mello для контролов ридера. Ключи ресурсов объединяют оформление их состояний. -->
+
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">

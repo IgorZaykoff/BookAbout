@@ -1,3 +1,6 @@
+// Решает, можно ли повторить отправку после транспортной ошибки или ответа HTTP. Исчерпание баланса и
+// отмена останавливают цепочку запросов.
+
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Net.Sockets;
@@ -15,6 +18,8 @@ public sealed partial class CloudModelClient
     // One budget for HTTP and transport failures, only until response headers arrive.
     // A transport failure can have reached the provider: retain its unknown charge.
     // Never replay a stream after successful headers or disable TLS verification.
+    // Одна последовательность попыток охватывает транспортные ошибки и повторяемые статусы HTTP. Ожидание
+    // между попытками прерывается тем же токеном отмены.
     async Task<HttpResponseMessage> SendWithRecovery(string provider,HttpMethod method,string url,object? payload,
         string path,string stage,IProgress<ProgressInfo>? progress,CancellationToken token,Action? transportRetry=null,int sendAttempts=MaxSendAttempts, Action<InferenceReceipt>? streamReceipt=null)
     {

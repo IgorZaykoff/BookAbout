@@ -1,9 +1,13 @@
+// Сокращает слишком длинные части и распределяет доступный объём. Вместе с заменой текста сохраняет
+// его связь с источниками.
+
 using System.Text.Json;
 
 namespace BookForm;
 
 internal static class FragmentCompression
 {
+    [BookPrompt(PromptRoute.Fragments, "Сжатие · сокращение всего фрагмента")]
     internal const string ShortenPrompt = """
         Подготовь короткое точное переложение по original. В blocks черновые тезисы, примеры и пояснения.
         Если черновик расходится с оригиналом, используй короткую формулировку из оригинала.
@@ -22,6 +26,7 @@ internal static class FragmentCompression
         {"blocks":[{"id":"исходный id","text":"краткий абзац","additions":[]}]}.
         """;
 
+    [BookPrompt(PromptRoute.Fragments, "Сжатие · отдельный блок")]
     internal const string ShortenBlockPrompt = """
         Отредактируй только предложение text. Ориентируйся на исходные строки original.
         Начни с самой короткой точной формулировки по original. Ключевые условия и названия передай словами оригинала.
@@ -31,6 +36,7 @@ internal static class FragmentCompression
         Верни только JSON {"options":["первая редакция","вторая редакция","третья редакция"]}.
         """;
 
+    [BookPrompt(PromptRoute.Fragments, "Проверка · сохранение смысла после сжатия")]
     internal const string MeaningPrompt = """
         Проверь, точно ли короткое переложение candidate передаёт полный смысл фрагмента original.
         Сверь самостоятельные утверждения, существенные условия и оговорки, числа, степень уверенности,
@@ -91,15 +97,14 @@ internal static class FragmentCompression
                 var sources = texts == null ? null : RetainSources(blocks, texts);
                 if (texts == null || sources == null)
                 {
-                    feedback = "Верни каждый id ровно один раз с additions=[]. " +
-                        "Сохрани непустой text там, где canOmit=false. Все исходные опоры должны остаться у непустых блоков.";
+                    feedback = PromptSupplement.KeepBlocks.Text;
                     continue;
                 }
                 previous = reply!.Blocks;
                 var candidate = ApplyTexts(draft, texts, sources);
                 if (!NonfictionPartReading.Matches(work.Input, candidate))
                 {
-                    feedback = "Проверь структуру. Оставь каждый тезис утверждением и не объединяй разные тезисы в один повторяющийся текст.";
+                    feedback = PromptSupplement.CheckBlocks.Text;
                     continue;
                 }
                 var size = FragmentDrafts.Measure(work, candidate, limits);
@@ -164,6 +169,8 @@ internal static class FragmentCompression
         return draft with { Edition = draft.Edition with { Reading = edited } };
     }
 
+    // При замене текста переносит его происхождение. Даже более короткая редакция должна открывать
+    // относящийся к ней участок оригинала.
     private static Dictionary<string, int[]>? RetainSources(Block[] blocks, Dictionary<string, string> texts)
     {
         var references = blocks.ToDictionary(block => block.Id, block => block.Sources);

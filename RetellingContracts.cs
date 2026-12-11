@@ -1,3 +1,6 @@
+// Выводит из плана обязательные для изложения события и связи. Следующие стадии по этим данным
+// проверяют смысловую полноту каждой части.
+
 namespace BookForm;
 
 public sealed record NarrativeObligation(string Id,string Kind,string Text,string[] Dependencies,string[] Sources,int Position,string Card);
@@ -44,6 +47,8 @@ public static class RetellingContracts
     public static HashSet<string> NeededEvents(IEnumerable<string> initial,EventGraph graph){
         var needed=initial.ToHashSet();bool changed;do{changed=false;foreach(var e in graph.Links.Where(e=>e.Type is "cause" or "motivation"&&needed.Contains(e.To)).ToArray())changed|=needed.Add(e.From);}while(changed);return needed;
     }
+    // Выбирает обязательства, относящиеся к конкретной задаче написания. Проверять покрытие всего графа
+    // для одного абзаца было бы неверно.
     public static NarrativeObligation[] ForTask(NarrativeObligation[] all,RetellingTask task)=>task.Key=="about"?all:
         all.Where(r=>r.Card==task.Card&&r.Position>task.Work.Lines[0].Start&&r.Position<=task.Work.Lines[^1].End).ToArray();
 }

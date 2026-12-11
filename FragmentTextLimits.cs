@@ -1,3 +1,6 @@
+// Хранит настройки допустимых изменений объёма. Проценты переводятся в границы конкретного фрагмента и
+// проверяются при сохранении настроек.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -6,7 +9,7 @@ internal sealed record FragmentTextLimits(int MinimumReductionPercent = 20, int 
     int? MaximumReductionPercent = null)
 {
     private static readonly string SettingsFile = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BookAbout", "fragment-text-limits.json");
+        ResultStore.SettingsFolder, "fragment-text-limits.json");
     private static readonly object Sync = new();
     private static FragmentTextLimits? current;
 
@@ -20,7 +23,6 @@ internal sealed record FragmentTextLimits(int MinimumReductionPercent = 20, int 
     internal int MinRetained(int original) =>
         Math.Min(MaxRetained(original), (int)(((long)original * (100 - MaximumReduction) + 99) / 100));
     internal FragmentTextLimits WithoutMinimumLength => this with { MaximumReductionPercent = 100 };
-    internal int MaxCharactersAdded(int original) => (int)((long)original * MaximumAdditionPercent / 100);
 
     internal void Save()
     {

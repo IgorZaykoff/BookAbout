@@ -1,3 +1,6 @@
+// Преобразует граф в структуру тезисов и план написания. При согласовании групп проверяет
+// принадлежность узлов и сохраняет допустимые связи.
+
 using System.Text.Json;
 
 namespace BookForm;
@@ -5,6 +8,7 @@ namespace BookForm;
 internal static class ExperimentRetellingPlan
 {
     private const string Policy = "thesis-structure-v1";
+    [BookPrompt(PromptRoute.Graph, "3. Структура · группировка узлов вокруг тезиса")]
     private const string FormPrompt = """
         Прочти оригинал, реестр сущностей и граф. Определи структуру аргумента.
         Назови смысловую часть и раздели все местные узлы на группы. В каждой
@@ -50,6 +54,8 @@ internal static class ExperimentRetellingPlan
     internal static string PlanPath(string graphFile, int percent) =>
         Path.Combine(Path.GetDirectoryName(StructurePath(graphFile))!, $"plan-{percent:D3}", "plan.json");
 
+    // Объединяет решения по исходным узлам в структуру тезисов. При сборке сохраняет адресуемость
+    // материала, нужную стадиям отбора и письма.
     internal static async Task<Structure> Form(string text, ExperimentEntities.Result registry,
         ExperimentDependencyGraph.Graph graph, string graphFile, ExperimentRetellingText.Ask ask,
         IProgress<(int Done, int Total)> progress, CancellationToken token, bool clarifyRoles = true, int workers = 3)
@@ -125,15 +131,7 @@ internal static class ExperimentRetellingPlan
                     if (clarifySaved && uncertain.Length > 0 && Check(answer, ids) == null)
                     {
                         string clarify = JsonSerializer.Serialize(new { original = request, uncertain, current = answer });
-                        const string clarificationPrompt = """
-                            Уточни только спорные элементы тезисной структуры. Верни по одному объекту
-                            для каждого id из uncertain. Сохрани роль тезиса в его группе. Если роль
-                            установлена, оставь uncertainty пустой, а комментарий запиши в reason.
-                            Если пример необходим для понимания довода, additional=false. Две возможные
-                            роли не препятствуют чтению, когда одну можно обосновать по оригиналу.
-                            Не меняй однозначные элементы и не добавляй новые узлы.
-                            Только JSON {"items":[{"id":"","role":"","additional":false,"reason":"","uncertainty":""}]}.
-                            """;
+                        const string clarificationPrompt = PromptSupplement.ClarifyGroups;
                         var patch = RetellingProtocol.Parse<Clarification>(await ask(
                             $"structure-{i + 1:D4}-resolve-roles", clarificationPrompt, clarify, token));
                         var expected = uncertain.Select(item => item.Id).ToHashSet();
@@ -195,6 +193,8 @@ internal static class ExperimentRetellingPlan
         }
     }
 
+    // Применяет уточнение к ранее построенной структуре. У групп и тезисов сохраняется происхождение из
+    // исходного графа.
     private static IEnumerable<DecisionGroup> ApplyClarification(DecisionGroup group,
         Dictionary<string, Decision> patch, ExperimentDependencyGraph.Edge[] edges)
     {
@@ -237,6 +237,8 @@ internal static class ExperimentRetellingPlan
     }
 
     // Only graph nodes in this source window can be members. Cross-window links are materialized from the graph later.
+    // Удаляет упоминания узлов вне входной области до проверки структуры групп. Это позволяет принять
+    // пригодное решение и сохранить связи допустимых узлов.
     private static Reply RemoveExternalReferences(Reply value, HashSet<string> local)
     {
         return value with

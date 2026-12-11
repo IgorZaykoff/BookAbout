@@ -1,3 +1,6 @@
+// Открывает книгу и управляет настройками двухпанельного чтения. Изменение оформления может
+// потребовать новой разбивки текста на страницы.
+
 using Microsoft.Win32;
 using RetellsMello.Fb2Reader.OnePage;
 using System.Collections.ObjectModel;
@@ -72,8 +75,8 @@ public partial class MainWindow : Window
     }
 
     private readonly string _dataDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "BookAbout", "Reader");
+        Environment.GetEnvironmentVariable("BOOKABOUT_SETTINGS_ROOT") is { Length: > 0 } path ? Path.GetFullPath(path)
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BookAbout"), "Reader");
     private readonly ObservableCollection<BookmarkRecord> _bookmarks = [];
     private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     private readonly PaneState _left;
@@ -146,6 +149,8 @@ public partial class MainWindow : Window
 
     private PaneState ActivePane => _activeSide == ReaderSide.Left ? _left : _right;
 
+    // Подключает обработчики текущего документа. При замене документа прежнюю пагинацию нужно отсоединить,
+    // иначе старые уведомления изменят новый экран.
     private void AttachPagination(PaneState pane)
     {
         pane.Viewer.SizeChanged+=(_,_)=>{synchronizedPages.Remove(pane.Side);QueueSynchronization(pane);};
@@ -189,6 +194,8 @@ public partial class MainWindow : Window
         }
     }
 
+    // Сохраняет настройки и позиции чтения для следующего открытия. Данные относятся к выбранному
+    // документу и панели.
     private void SaveState()
     {
         try
@@ -304,6 +311,8 @@ public partial class MainWindow : Window
         }
     }
 
+    // Для связанной пары документов одновременно устанавливаются обе панели и таблица соответствий.
+    // Раздельное открытие двух FB2 не восстановило бы переходы между ними.
     public bool OpenTracePackage(
         string originalPath,
         string retellingPath,
@@ -589,6 +598,8 @@ public partial class MainWindow : Window
     }
     private readonly List<Paragraph> _thesisSeparators=[];
 
+    // Переводит адреса из пакета в абзацы уже построенного документа. Координаты экранных страниц могут
+    // измениться при выборе другого шрифта.
     private void ResolveTraceSourceParagraphs()
     {
         _traceSourceParagraphs.Clear();
@@ -688,6 +699,8 @@ public partial class MainWindow : Window
         // Highlight color only: changing weight can repaginate the other pane.
     }
 
+    // Снимает временное выделение ссылок перед очередным переходом. Исходные свойства оформления следует
+    // вернуть, иначе подсветка останется частью документа.
     private void ClearTraceHighlights()
     {
         foreach (var state in _traceHighlights)
@@ -856,6 +869,8 @@ public partial class MainWindow : Window
         }
     }
 
+    // Строит визуальную таблицу из книжной разметки. Текст каждой ячейки нужно передать в общий путь
+    // разбора форматированных элементов.
     private System.Windows.Documents.Table CreateTableBlock(Fb2Book book, BookTable source)
     {
         var table = new System.Windows.Documents.Table
@@ -1001,6 +1016,8 @@ public partial class MainWindow : Window
         });
     }
 
+    // Положение читается у активной панели. В двухпанельном режиме номера страниц оригинала и тезисов
+    // могут различаться.
     private static TextPointer? GetCurrentPagePosition(PaneState pane)
     {
         if (pane.Viewer.Document is not IDocumentPaginatorSource source) return null;
@@ -1110,6 +1127,8 @@ public partial class MainWindow : Window
         SaveState();
     }
 
+    // Восстанавливает доступные закладки относительно открытой книги. Переход должен открывать сохранённую
+    // позицию нужного документа.
     private void RefreshBookmarks()
     {
         BookmarksList.ItemsSource = string.IsNullOrWhiteSpace(ActivePane.BookPath)

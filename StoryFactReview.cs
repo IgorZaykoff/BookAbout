@@ -1,3 +1,6 @@
+// Проверяет извлечённые утверждения о персонажах по оригиналу. Частичные заключения можно восстановить
+// и применить к соответствующим карточкам.
+
 using System.Text.Json;
 namespace BookForm;
 
@@ -24,6 +27,7 @@ For person/name claims check ONLY whether the cited mentions refer to the named 
 Do not use prior knowledge of the book. Never guess a missing participant. Prefer uncertain to an invented proof.
 Return checks as an object keyed by every requested id, with verdict, reason and evidence inside each value. Only supported facts may enter the confirmed graph.
 """;
+    [BookPrompt(PromptRoute.LiteraryTools, "Герои · проверка фактов о персонажах")]
     public const string Instructions=PreNonhumanInstructions+"\nA person means a narrative individual, not necessarily a human. Animals, aliens, artificial minds and a multi-body collective mind may be individual characters when the original treats them as one conscious actor. Do not reject such a character merely for being nonhuman, a dog, a pack or a fragment; distinguish a single conscious actor from an ordinary crowd, species or place using the supplied original.\n";
     public const string MeaningVersion="explicit-relation-meaning-v1";
     public static object Schema(string input)
