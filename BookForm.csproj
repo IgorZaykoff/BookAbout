@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon Condition="Exists('Assets/book.ico')">Assets\book.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.Tokenizers" Version="2.0.1" />
+    <PackageReference Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="2.0.1" />
+    <InternalsVisibleTo Include="Checks" />
+    <Compile Remove="Tests/**/*.cs" />
+    <Compile Remove="Reader/**/*.cs" />
+    <Page Remove="Reader/**/*.xaml" />
+    <ProjectReference Include="Reader/BookAbout.Reader.csproj" />
+    
+    <Content Include="Reference\kinship-ru-v1.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Reference\social-relations-en-v1.json" CopyToOutputDirectory="PreserveNewest" />
+    
+  </ItemGroup>
+</Project>
+

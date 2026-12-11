@@ -1,0 +1,202 @@
+<Window x:Class="RetellsMello.Fb2Reader.TwoPages.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mello="clr-namespace:Mello.Controls;assembly=Mello.Controls"
+        Title="BookAbout — параллельное чтение"
+        Width="1600" Height="1200" MinWidth="650" MinHeight="680"
+        WindowStartupLocation="CenterScreen"
+        KeyDown="Window_KeyDown"
+        PreviewMouseRightButtonUp="Root_PreviewMouseRightButtonUp">
+    <Grid x:Name="RootGrid" Background="#FAF8F2">
+        <Image x:Name="PageTexture" Stretch="Fill" SnapsToDevicePixels="True" />
+        <Border Background="#0BFFFFFF" />
+
+        <Grid x:Name="SpreadGrid" Margin="38,56,38,48">
+            <Grid.Resources>
+                <Style x:Key="ReadingHeaderStyle" TargetType="Border">
+                    <Setter Property="BorderBrush" Value="{StaticResource MelloBorderBrush}" />
+                    <Setter Property="BorderThickness" Value="0,0,0,1" />
+                    <Setter Property="Padding" Value="10,7" />
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Style>
+            </Grid.Resources>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" /><ColumnDefinition Width="18" /><ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" /><RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border x:Name="OriginalHeader" Style="{StaticResource ReadingHeaderStyle}">
+                <DockPanel LastChildFill="False">
+                    <TextBlock Text="Оригинал" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{StaticResource MelloTextBrush}" />
+                    <TextBlock x:Name="OriginalCounts" DockPanel.Dock="Right" FontSize="12" VerticalAlignment="Center"
+                               Foreground="{StaticResource MelloLabelTextBrush}" />
+                </DockPanel>
+            </Border>
+            <Border x:Name="RetellingHeader" Grid.Column="2" Style="{StaticResource ReadingHeaderStyle}">
+                <DockPanel LastChildFill="False">
+                    <TextBlock Text="Пересказ" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{StaticResource MelloTextBrush}" />
+                    <Button x:Name="SemanticReview" Content="Смысловая сверка" Margin="10,0" Padding="6,1"
+                            Visibility="Collapsed" IsEnabled="False" Click="SemanticReview_Click"
+                            ToolTip="Выберите абзац пересказа для сверки его фрагмента с оригиналом." />
+                    <TextBlock x:Name="RetellingCounts" DockPanel.Dock="Right" FontSize="12" VerticalAlignment="Center"
+                               Foreground="{StaticResource MelloLabelTextBrush}" />
+                </DockPanel>
+            </Border>
+
+            <Grid x:Name="LeftPageSurface" Grid.Row="1" PreviewMouseLeftButtonDown="LeftPage_PreviewMouseLeftButtonDown" PreviewMouseWheel="LeftPage_MouseWheel">
+                <FlowDocumentPageViewer x:Name="LeftReader" Background="Transparent" BorderThickness="0" Zoom="100"
+                                        PageViewsChanged="Reader_PageViewsChanged" />
+                <StackPanel x:Name="LeftEmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="310">
+                    <TextBlock Text="Левая страница" FontFamily="Georgia" FontSize="27" FontWeight="SemiBold"
+                               Foreground="{StaticResource MelloTextBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="Выберите страницу и откройте FB2" Foreground="{StaticResource MelloLabelTextBrush}"
+                               TextAlignment="Center" Margin="0,10,0,18" />
+                    <Button Content="Открыть книгу" Style="{StaticResource ReaderButtonStyle}" Click="OpenLeftBook_Click" />
+                </StackPanel>
+            </Grid>
+
+            <Grid x:Name="RightPageSurface" Grid.Row="1" Grid.Column="2" PreviewMouseLeftButtonDown="RightPage_PreviewMouseLeftButtonDown" PreviewMouseWheel="RightPage_MouseWheel">
+                <FlowDocumentPageViewer x:Name="RightReader" Background="Transparent" BorderThickness="0" Zoom="100"
+                                        PageViewsChanged="Reader_PageViewsChanged" />
+                <StackPanel x:Name="RightEmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="310">
+                    <TextBlock Text="Правая страница" FontFamily="Georgia" FontSize="27" FontWeight="SemiBold"
+                               Foreground="{StaticResource MelloTextBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="Здесь можно открыть другой FB2-файл" Foreground="{StaticResource MelloLabelTextBrush}"
+                               TextAlignment="Center" Margin="0,10,0,18" />
+                    <Button Content="Открыть книгу" Style="{StaticResource ReaderButtonStyle}" Click="OpenRightBook_Click" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <Border VerticalAlignment="Top" HorizontalAlignment="Center" Style="{StaticResource ReaderBarStyle}" Padding="4" Margin="0,3" Panel.ZIndex="8"><StackPanel Orientation="Horizontal">
+            <Button ToolTip="Предыдущая страница" Content="‹ Назад" Click="PageBack_Click" Style="{StaticResource ReaderButtonStyle}" MinWidth="68" Height="32"/>
+            <ComboBox x:Name="ReadingMode" AutomationProperties.Name="Режим чтения" SelectedIndex="0" Width="193" Margin="4,0" VerticalContentAlignment="Center" SelectionChanged="ReadingMode_Changed">
+                <ComboBoxItem Content="Оригинал и пересказ"/><ComboBoxItem Content="Только оригинал"/><ComboBoxItem Content="Только пересказ"/>
+            </ComboBox>
+            <Button ToolTip="Следующая страница" Content="Далее ›" Click="PageForward_Click" Style="{StaticResource ReaderButtonStyle}" MinWidth="68" Height="32"/>
+            <Button Content="Содержание" Click="Contents_Click" Style="{StaticResource ReaderButtonStyle}" MinWidth="90" Height="32"/>
+        </StackPanel></Border>
+        <Border x:Name="TopBar" Style="{StaticResource ReaderBarStyle}" HorizontalAlignment="Center" VerticalAlignment="Top"
+                Visibility="Collapsed" Margin="0,14,0,0" Panel.ZIndex="10">
+            <UniformGrid Columns="4" Rows="1">
+                <Button x:Name="OpenBookButton" Content="Открыть слева" Style="{StaticResource ReaderButtonStyle}" Click="OpenActiveBook_Click" />
+                <Button Content="Содержание" Style="{StaticResource ReaderButtonStyle}" Click="Contents_Click" />
+                <Button Content="Закладки" Style="{StaticResource ReaderButtonStyle}" Click="Bookmarks_Click" />
+                <Button Content="Поиск" Style="{StaticResource ReaderButtonStyle}" Click="Search_Click" />
+            </UniformGrid>
+        </Border>
+
+        <Border x:Name="BottomBar" Style="{StaticResource ReaderBarStyle}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Width="920" Visibility="Collapsed" Margin="0,0,0,46" Panel.ZIndex="10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.15*" /><ColumnDefinition Width="0.78*" />
+                    <ColumnDefinition Width="1*" /><ColumnDefinition Width="1.12*" />
+                </Grid.ColumnDefinitions>
+                <mello:FloatingLabelComboBox x:Name="FontFamilyCombo" Label="Гарнитура" Margin="3"
+                                             IsTextSearchEnabled="True" MaxDropDownHeight="420" SelectionChanged="Typography_Changed" />
+                <mello:FloatingLabelComboBox x:Name="FontSizeCombo" Grid.Column="1" Label="Размер" Margin="3" SelectionChanged="Typography_Changed">
+                    <ComboBoxItem Content="15" /><ComboBoxItem Content="17" /><ComboBoxItem Content="19" />
+                    <ComboBoxItem Content="21" /><ComboBoxItem Content="24" /><ComboBoxItem Content="28" />
+                </mello:FloatingLabelComboBox>
+                <mello:FloatingLabelComboBox x:Name="LineHeightCombo" Grid.Column="2" Label="Интерлиньяж" Margin="3" SelectionChanged="Typography_Changed">
+                    <ComboBoxItem Content="1,35" Tag="1.35" /><ComboBoxItem Content="1,45" Tag="1.45" />
+                    <ComboBoxItem Content="1,55" Tag="1.55" /><ComboBoxItem Content="1,7" Tag="1.7" />
+                    <ComboBoxItem Content="1,9" Tag="1.9" />
+                </mello:FloatingLabelComboBox>
+                <mello:FloatingLabelComboBox x:Name="ParagraphSpacingCombo" Grid.Column="3" Label="Между абзацами" Margin="3" SelectionChanged="Typography_Changed">
+                    <ComboBoxItem Content="Без отступа" Tag="0" /><ComboBoxItem Content="Малый" Tag="7" />
+                    <ComboBoxItem Content="Средний" Tag="11" /><ComboBoxItem Content="Большой" Tag="17" />
+                </mello:FloatingLabelComboBox>
+            </Grid>
+        </Border>
+
+        <Border x:Name="ContentsFlyout" Style="{StaticResource FlyoutStyle}" Width="480" MaxHeight="620"
+                HorizontalAlignment="Left" VerticalAlignment="Center" Margin="34" Visibility="Collapsed" Panel.ZIndex="20">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                <Grid>
+                    <TextBlock Text="Содержание" Style="{StaticResource FlyoutTitleStyle}" />
+                    <Button Content="×" Style="{StaticResource CompactButtonStyle}" HorizontalAlignment="Right" Click="CloseFlyouts_Click" />
+                </Grid>
+                <TextBlock x:Name="ContentsBookTitle" Grid.Row="1" Foreground="{StaticResource MelloLabelTextBrush}" TextWrapping="Wrap" Margin="0,7,0,12" />
+                <ListBox x:Name="ContentsList" Grid.Row="2" Style="{StaticResource FlyoutListStyle}" ItemContainerStyle="{StaticResource FlyoutListItemStyle}"
+                         MouseDoubleClick="ContentsList_MouseDoubleClick" />
+            </Grid>
+        </Border>
+
+        <Border x:Name="BookmarksFlyout" Style="{StaticResource FlyoutStyle}" Width="480" MaxHeight="560"
+                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="34" Visibility="Collapsed" Panel.ZIndex="20">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                <Grid>
+                    <TextBlock Text="Закладки" Style="{StaticResource FlyoutTitleStyle}" />
+                    <Button Content="×" Style="{StaticResource CompactButtonStyle}" HorizontalAlignment="Right" Click="CloseFlyouts_Click" />
+                </Grid>
+                <Button Grid.Row="1" Content="Добавить текущую страницу" Style="{StaticResource ReaderButtonStyle}"
+                        HorizontalAlignment="Stretch" Margin="0,15,0,12" Click="AddBookmark_Click" />
+                <ListBox x:Name="BookmarksList" Grid.Row="2" Style="{StaticResource FlyoutListStyle}" ItemContainerStyle="{StaticResource FlyoutListItemStyle}"
+                         MouseDoubleClick="BookmarksList_MouseDoubleClick">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel><TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap" /><TextBlock Text="{Binding CreatedAt, StringFormat={}{0:dd.MM.yyyy HH:mm}}" Foreground="{StaticResource MelloLabelTextBrush}" FontSize="11" Margin="0,3,0,0" /></StackPanel>
+                                <Button Grid.Column="1" Content="×" Tag="{Binding}" Style="{StaticResource CompactButtonStyle}" Margin="8,0,0,0" Click="DeleteBookmark_Click" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+
+        <Border x:Name="SearchFlyout" Style="{StaticResource FlyoutStyle}" Width="540" MaxHeight="620"
+                HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" Panel.ZIndex="20">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                <Grid><TextBlock Text="Поиск по книге" Style="{StaticResource FlyoutTitleStyle}" /><Button Content="×" Style="{StaticResource CompactButtonStyle}" HorizontalAlignment="Right" Click="CloseFlyouts_Click" /></Grid>
+                <Grid Grid.Row="1" Margin="0,16,0,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <TextBox x:Name="SearchBox" Height="42" Padding="12,8" Background="#FFFDF9" Foreground="{StaticResource MelloTextBrush}" BorderBrush="{StaticResource MelloBorderBrush}" FontSize="15" KeyDown="SearchBox_KeyDown" />
+                    <Button Grid.Column="1" Content="Найти" Style="{StaticResource ReaderButtonStyle}" MinWidth="90" Margin="8,0,0,0" Click="RunSearch_Click" />
+                </Grid>
+                <TextBlock x:Name="SearchStatus" Grid.Row="2" Foreground="{StaticResource MelloLabelTextBrush}" Margin="0,0,0,8" />
+                <ListBox x:Name="SearchResults" Grid.Row="3" Style="{StaticResource FlyoutListStyle}" ItemContainerStyle="{StaticResource FlyoutListItemStyle}" MouseDoubleClick="SearchResults_MouseDoubleClick">
+                    <ListBox.ItemTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding ChapterTitle}" FontFamily="Georgia" FontWeight="SemiBold" FontSize="15" /><TextBlock Text="{Binding Excerpt}" TextWrapping="Wrap" Foreground="{StaticResource MelloLabelTextBrush}" Margin="0,4,0,0" /></StackPanel></DataTemplate></ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+
+        <Grid VerticalAlignment="Bottom" Margin="14,0,14,8" Panel.ZIndex="8">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="18" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Border BorderBrush="{StaticResource MelloStrongBorderBrush}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+                <Grid MinHeight="31">
+                    <Grid.ColumnDefinitions><ColumnDefinition x:Name="LeftReadProgressColumn" Width="0*" /><ColumnDefinition x:Name="LeftUnreadProgressColumn" Width="1*" /></Grid.ColumnDefinitions>
+                    <Border Background="#DED3C9" /><Border Grid.Column="1" Background="#F4F0EB" />
+                    <Grid Grid.ColumnSpan="2" Margin="12,6">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal"><TextBlock x:Name="LeftProgressStatus" Text="0,00%" Foreground="{StaticResource MelloLabelTextBrush}" FontSize="11" MinWidth="58" /><TextBlock x:Name="LeftPageStatus" Text="— / —" Foreground="{StaticResource MelloLabelTextBrush}" FontSize="11" Margin="8,0,0,0" /></StackPanel>
+                        <TextBlock x:Name="LeftChapterStatus" Grid.Column="1" Text="Левая книга не открыта" Foreground="{StaticResource MelloLabelTextBrush}" FontSize="11" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="12,0" />
+                        <TextBlock x:Name="LeftClockStatus" Grid.Column="2" Text="00:00" Foreground="{StaticResource MelloLabelTextBrush}" FontSize="11" />
+                    </Grid>
+                </Grid>
+            </Border>
+            <Border Grid.Column="2" BorderBrush="{StaticResource MelloStrongBorderBrush}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+                <Grid MinHeight="31">
+                    <Grid.ColumnDefinitions><ColumnDefinition x:Name="RightReadProgressColumn" Width="0*" /><ColumnDefinition x:Name="RightUnreadProgressColumn" Width="1*" /></Grid.ColumnDefinitions>
+                    <Border Background="#DED3C9" /><Border Grid.Column="1" Background="#F4F0EB" />
+                    <Grid Grid.ColumnSpan="2" Margin="12,6">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal"><TextBlock x:Name="RightProgressStatus" Text="0,00%" Foreground="{StaticResource MelloLabelTextBrush}" FontSize="11" MinWidth="58" /><TextBlock x:Name="RightPageStatus" Text="— / —" Foreground="{StaticResource MelloLabelTextBrush}" FontSize="11" Margin="8,0,0,0" /></StackPanel>
+                        <TextBlock x:Name="RightChapterStatus" Grid.Column="1" Text="Правая книга не открыта" Foreground="{StaticResource MelloLabelTextBrush}" FontSize="11" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="12,0" />
+                        <TextBlock x:Name="RightClockStatus" Grid.Column="2" Text="00:00" Foreground="{StaticResource MelloLabelTextBrush}" FontSize="11" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

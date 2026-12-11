@@ -1,0 +1,1565 @@
+{
+  "schemaVersion": "bookabout-social-1",
+  "language": "en",
+  "orientation": "A — term → B: the term describes the role or action of A in relation to B. For symmetric=true, the relationship is mutual and no arrow is needed.",
+  "scope": "A working, extensible reference of relationships between fictional characters, based on the user's list; not a clinical or legal classification.",
+  "categories": {
+    "friendship": "Friendship and acquaintance",
+    "professional": "Work and business",
+    "education": "Education and creative work",
+    "romance": "Romantic and intimate relationships",
+    "community": "Groups and joint activities",
+    "spiritual_social": "Spiritual relationships",
+    "political": "Political relationships",
+    "territorial": "Neighborhood and place of origin",
+    "formal": "Formal and contractual roles",
+    "conflict": "Rivalry and conflict",
+    "emotion": "Emotional relationships",
+    "digital": "Digital relationships",
+    "support": "Help and care",
+    "power": "Dependence and coercion"
+  },
+  "crossReferences": {
+    "marriage": "spouse / spouse_m / spouse_f — existing kinship dictionary",
+    "guardianship": "guardian / ward — existing kinship dictionary"
+  },
+  "modifiers": [
+    {
+      "id": "strength",
+      "values": [
+        "strong",
+        "weak",
+        "unknown"
+      ],
+      "meaning": "Strength/closeness of the relationship, including weak and strong ties from the user's list. Not a separate edge; do not determine it automatically from the relationship type."
+    },
+    {
+      "id": "time",
+      "values": [
+        "current",
+        "former",
+        "temporary",
+        "unknown"
+      ],
+      "meaning": "Time and duration: preserve in narrativeTime together with a quotation."
+    },
+    {
+      "id": "reciprocity",
+      "values": [
+        "mutual",
+        "one_sided",
+        "unknown"
+      ],
+      "meaning": "Do not assume reciprocity for directed relationships."
+    }
+  ],
+  "inferencePolicy": [
+    "One pair may have multiple relationships simultaneously.",
+    "Each relationship requires quotations with book indices.",
+    "A shared attribute does not establish acquaintance; do not automatically create group-based relationships between all members.",
+    "Do not infer love from marriage, friendship from being neighbors, or enmity from competition.",
+    "reviewOnly=true is always saved as ambiguous.",
+    "Relationship strength is a reference attribute; its automatic extraction is not included in the current schema."
+  ],
+  "terms": [
+    {
+      "id": "social_friend",
+      "term": "friend",
+      "category": "friendship",
+      "subjectGender": "any",
+      "aliases": [
+        "friendship",
+        "to be friends"
+      ],
+      "definition": "A and B are explicitly described as friends.",
+      "inverse": [
+        {
+          "term": "social_friend",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "A one-sided statement such as \"considered a friend\" is ambiguous without confirmation of reciprocity."
+    },
+    {
+      "id": "social_close_friend",
+      "term": "close friend",
+      "category": "friendship",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B are explicitly described as close friends.",
+      "inverse": [
+        {
+          "term": "social_close_friend",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Frequency of meetings alone does not establish closeness."
+    },
+    {
+      "id": "social_acquaintance",
+      "term": "acquaintance",
+      "category": "friendship",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B know each other.",
+      "inverse": [
+        {
+          "term": "social_acquaintance",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Do not infer friendship from acquaintance."
+    },
+    {
+      "id": "social_casual_friend",
+      "term": "casual friend",
+      "category": "friendship",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "The text describes casual friendship between A and B.",
+      "inverse": [
+        {
+          "term": "social_casual_friend",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_companion",
+      "term": "companion / comrade",
+      "category": "friendship",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B participate together in a specific activity or journey.",
+      "inverse": [
+        {
+          "term": "social_companion",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Specify the activity and time; acting together does not establish friendship."
+    },
+    {
+      "id": "social_colleague",
+      "term": "colleague",
+      "category": "professional",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B work together or are described as colleagues.",
+      "inverse": [
+        {
+          "term": "social_colleague",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Having the same profession without contact does not establish an interpersonal relationship."
+    },
+    {
+      "id": "social_business_partner",
+      "term": "business partner",
+      "category": "professional",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B run a business or project together.",
+      "inverse": [
+        {
+          "term": "social_business_partner",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Do not confuse this with a romantic partner."
+    },
+    {
+      "id": "social_cofounder",
+      "term": "cofounder / co-owner",
+      "category": "professional",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B jointly founded a business or own it together.",
+      "inverse": [
+        {
+          "term": "social_cofounder",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Distinguish the founder from the current owner according to the time period."
+    },
+    {
+      "id": "social_supervisor",
+      "term": "supervisor",
+      "category": "professional",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A supervises B's work.",
+      "inverse": [
+        {
+          "term": "social_subordinate",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "General seniority does not establish a workplace reporting relationship."
+    },
+    {
+      "id": "social_subordinate",
+      "term": "subordinate",
+      "category": "professional",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A reports to B at work.",
+      "inverse": [
+        {
+          "term": "social_supervisor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "General seniority does not establish a workplace reporting relationship."
+    },
+    {
+      "id": "social_employer",
+      "term": "employer",
+      "category": "professional",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A hired B to work.",
+      "inverse": [
+        {
+          "term": "social_employee",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_employee",
+      "term": "employee",
+      "category": "professional",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A is employed by B.",
+      "inverse": [
+        {
+          "term": "social_employer",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_customer",
+      "term": "customer / commissioning client",
+      "category": "professional",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A commissioned B to carry out an assignment.",
+      "inverse": [
+        {
+          "term": "social_contractor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "The relationship concerns a specific assignment; do not assume a legal contract."
+    },
+    {
+      "id": "social_contractor",
+      "term": "commissioned worker / contractor",
+      "category": "professional",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A carries out an assignment commissioned by B.",
+      "inverse": [
+        {
+          "term": "social_customer",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "The relationship concerns a specific assignment; do not assume a legal contract."
+    },
+    {
+      "id": "social_mentor",
+      "term": "mentor",
+      "category": "professional",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A shares experience with B and mentors B.",
+      "inverse": [
+        {
+          "term": "social_mentee",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_mentee",
+      "term": "mentee",
+      "category": "professional",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A learns from mentor B.",
+      "inverse": [
+        {
+          "term": "social_mentor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_teacher",
+      "term": "teacher / instructor",
+      "category": "education",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A teaches B.",
+      "inverse": [
+        {
+          "term": "social_student",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "A single piece of advice does not establish an ongoing teacher role."
+    },
+    {
+      "id": "social_student",
+      "term": "pupil / student",
+      "category": "education",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A studies under B.",
+      "inverse": [
+        {
+          "term": "social_teacher",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "A single piece of advice does not establish an ongoing teacher role."
+    },
+    {
+      "id": "social_classmate",
+      "term": "classmate",
+      "category": "education",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B are or were in the same school class.",
+      "inverse": [
+        {
+          "term": "social_classmate",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_groupmate",
+      "term": "fellow study-group member",
+      "category": "education",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B are or were in the same academic group.",
+      "inverse": [
+        {
+          "term": "social_groupmate",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_fellow_alumnus",
+      "term": "fellow student / alumnus of the same institution",
+      "category": "education",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "The text connects A and B through the same educational institution.",
+      "inverse": [
+        {
+          "term": "social_fellow_alumnus",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Attending the same educational institution alone does not establish acquaintance."
+    },
+    {
+      "id": "social_coauthor",
+      "term": "coauthor",
+      "category": "education",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B jointly created a scientific, literary, or other work.",
+      "inverse": [
+        {
+          "term": "social_coauthor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_academic_supervisor",
+      "term": "academic supervisor",
+      "category": "education",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A supervises B's research.",
+      "inverse": [
+        {
+          "term": "social_research_student",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_research_student",
+      "term": "graduate student / research student",
+      "category": "education",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B supervises A's research.",
+      "inverse": [
+        {
+          "term": "social_academic_supervisor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_romantic_partner",
+      "term": "romantic partner",
+      "category": "romance",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B are in a romantic relationship.",
+      "inverse": [
+        {
+          "term": "social_romantic_partner",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Do not infer love from marriage. Marriage and cohabitation already have terms in the kinship dictionary."
+    },
+    {
+      "id": "social_dating",
+      "term": "dating partner",
+      "category": "romance",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "The text describes dates or an early-stage romantic relationship between A and B.",
+      "inverse": [
+        {
+          "term": "social_dating",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "A single meeting without a romantic context is not a date."
+    },
+    {
+      "id": "social_intimate_partner",
+      "term": "intimate partner",
+      "category": "romance",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "The text explicitly states that A and B have an intimate relationship.",
+      "inverse": [
+        {
+          "term": "social_intimate_partner",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Do not infer this from flirting; do not assume love, marriage, or consent without evidence."
+    },
+    {
+      "id": "social_in_love",
+      "term": "in love with",
+      "category": "romance",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A is in love with B.",
+      "inverse": [
+        {
+          "term": "social_love_interest",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Directed relationship: reciprocity is not implied."
+    },
+    {
+      "id": "social_love_interest",
+      "term": "object of romantic love",
+      "category": "romance",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B is in love with A.",
+      "inverse": [
+        {
+          "term": "social_in_love",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Directed relationship: reciprocity is not implied."
+    },
+    {
+      "id": "social_admires",
+      "term": "admires",
+      "category": "emotion",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A admires B.",
+      "inverse": [
+        {
+          "term": "social_admired_by",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not equate admiration with romantic love."
+    },
+    {
+      "id": "social_admired_by",
+      "term": "object of admiration",
+      "category": "emotion",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B admires A.",
+      "inverse": [
+        {
+          "term": "social_admires",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not equate admiration with romantic love."
+    },
+    {
+      "id": "social_like_minded",
+      "term": "like-minded person",
+      "category": "community",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "The text connects A and B through shared beliefs or goals.",
+      "inverse": [
+        {
+          "term": "social_like_minded",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Similar views do not establish personal acquaintance."
+    },
+    {
+      "id": "social_clubmate",
+      "term": "member of the same association",
+      "category": "community",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B participate in the same specific club, interest group, or community.",
+      "inverse": [
+        {
+          "term": "social_clubmate",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Specify the association; do not infer friendship from membership."
+    },
+    {
+      "id": "social_teammate",
+      "term": "teammate",
+      "category": "community",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B belong to the same sports, gaming, or work team.",
+      "inverse": [
+        {
+          "term": "social_teammate",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_comrade_in_arms",
+      "term": "fellow service member / comrade-in-arms",
+      "category": "community",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B serve or served together.",
+      "inverse": [
+        {
+          "term": "social_comrade_in_arms",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Serving in the same era or army alone is insufficient."
+    },
+    {
+      "id": "social_fellow_believer",
+      "term": "member of the same religious congregation",
+      "category": "spiritual_social",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B belong to the same specific religious congregation.",
+      "inverse": [
+        {
+          "term": "social_fellow_believer",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Do not infer personal interaction from a shared religion."
+    },
+    {
+      "id": "social_spiritual_mentor",
+      "term": "spiritual mentor",
+      "category": "spiritual_social",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A provides spiritual guidance to B.",
+      "inverse": [
+        {
+          "term": "social_spiritual_follower",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "The form of address \"Father\" establishes neither kinship nor individual mentorship."
+    },
+    {
+      "id": "social_spiritual_follower",
+      "term": "spiritual disciple",
+      "category": "spiritual_social",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A follows B's spiritual guidance.",
+      "inverse": [
+        {
+          "term": "social_spiritual_mentor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "The form of address \"Father\" establishes neither kinship nor individual mentorship."
+    },
+    {
+      "id": "social_political_comrade",
+      "term": "political comrade",
+      "category": "political",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B participate in political activities together.",
+      "inverse": [
+        {
+          "term": "social_political_comrade",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_party_member",
+      "term": "fellow party member",
+      "category": "political",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B belong to the same named political party.",
+      "inverse": [
+        {
+          "term": "social_party_member",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Membership in the same party does not establish agreement on every issue."
+    },
+    {
+      "id": "social_ally",
+      "term": "ally",
+      "category": "political",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B have agreed to act together toward a goal.",
+      "inverse": [
+        {
+          "term": "social_ally",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "An alliance may be temporary and coexist with rivalry."
+    },
+    {
+      "id": "social_leader",
+      "term": "leader",
+      "category": "political",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A leads B in a group or movement.",
+      "inverse": [
+        {
+          "term": "social_follower",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Leadership is not equivalent to workplace authority."
+    },
+    {
+      "id": "social_follower",
+      "term": "follower",
+      "category": "political",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A follows leader B.",
+      "inverse": [
+        {
+          "term": "social_leader",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Leadership is not equivalent to workplace authority."
+    },
+    {
+      "id": "social_neighbor",
+      "term": "neighbor",
+      "category": "territorial",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B live or lived near each other.",
+      "inverse": [
+        {
+          "term": "social_neighbor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Do not assume friendship; specify the time period when a move is involved."
+    },
+    {
+      "id": "social_housemate",
+      "term": "housemate / roommate",
+      "category": "territorial",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B share a dwelling or room.",
+      "inverse": [
+        {
+          "term": "social_housemate",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "This does not imply an intimate relationship; do not confuse it with the term \"partner\"."
+    },
+    {
+      "id": "social_compatriot",
+      "term": "person from the same place of origin",
+      "category": "territorial",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "The text connects A and B through their origin in the same place.",
+      "inverse": [
+        {
+          "term": "social_compatriot",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "A shared place of origin does not establish acquaintance."
+    },
+    {
+      "id": "social_landlord",
+      "term": "landlord / lessor",
+      "category": "formal",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A rents out property to B.",
+      "inverse": [
+        {
+          "term": "social_tenant",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_tenant",
+      "term": "tenant / lessee",
+      "category": "formal",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A rents property from B.",
+      "inverse": [
+        {
+          "term": "social_landlord",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_lawyer",
+      "term": "lawyer / legal representative",
+      "category": "formal",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A represents or defends B's interests.",
+      "inverse": [
+        {
+          "term": "social_legal_client",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "A specific role is required; the application must not make a legal determination."
+    },
+    {
+      "id": "social_legal_client",
+      "term": "lawyer's client",
+      "category": "formal",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B represents or defends A's interests.",
+      "inverse": [
+        {
+          "term": "social_lawyer",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "A specific role is required; the application must not make a legal determination."
+    },
+    {
+      "id": "social_creditor",
+      "term": "creditor / lender",
+      "category": "formal",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B owes A money or another explicitly stated debt.",
+      "inverse": [
+        {
+          "term": "social_debtor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not treat the metaphorical \"I am in your debt\" as a financial obligation."
+    },
+    {
+      "id": "social_debtor",
+      "term": "debtor",
+      "category": "formal",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A owes B money or another explicitly stated debt.",
+      "inverse": [
+        {
+          "term": "social_creditor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not treat the metaphorical \"I am in your debt\" as a financial obligation."
+    },
+    {
+      "id": "social_guarantor",
+      "term": "guarantor",
+      "category": "formal",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A is explicitly identified as a guarantor for B.",
+      "inverse": [
+        {
+          "term": "social_guaranteed_party",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not determine the legal validity of the obligation."
+    },
+    {
+      "id": "social_guaranteed_party",
+      "term": "person for whom a guarantee is given",
+      "category": "formal",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B is explicitly identified as a guarantor for A.",
+      "inverse": [
+        {
+          "term": "social_guarantor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not determine the legal validity of the obligation."
+    },
+    {
+      "id": "social_representative",
+      "term": "representative / agent",
+      "category": "formal",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A acts on behalf of B.",
+      "inverse": [
+        {
+          "term": "social_principal",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_principal",
+      "term": "represented person / principal",
+      "category": "formal",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B acts on behalf of A.",
+      "inverse": [
+        {
+          "term": "social_representative",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_rival",
+      "term": "rival / competitor",
+      "category": "conflict",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B compete for a resource, goal, or leading position.",
+      "inverse": [
+        {
+          "term": "social_rival",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Do not assume hatred or enduring enmity."
+    },
+    {
+      "id": "social_enemy",
+      "term": "enemy / adversary",
+      "category": "conflict",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "The text describes an enduring enmity between A and B.",
+      "inverse": [
+        {
+          "term": "social_enemy",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "A one-sided declaration that someone is an enemy is ambiguous without other evidence."
+    },
+    {
+      "id": "social_in_conflict",
+      "term": "party to a conflict with",
+      "category": "conflict",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B participate in a specific conflict.",
+      "inverse": [
+        {
+          "term": "social_in_conflict",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "A single conflict does not establish enduring enmity."
+    },
+    {
+      "id": "social_distrusts",
+      "term": "distrusts",
+      "category": "emotion",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A distrusts B.",
+      "inverse": [
+        {
+          "term": "social_distrusted_by",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Direction must be specified; reciprocity is not assumed."
+    },
+    {
+      "id": "social_distrusted_by",
+      "term": "object of distrust",
+      "category": "emotion",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B distrusts A.",
+      "inverse": [
+        {
+          "term": "social_distrusts",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Direction must be specified; reciprocity is not assumed."
+    },
+    {
+      "id": "social_trusts",
+      "term": "trusts",
+      "category": "emotion",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A trusts B.",
+      "inverse": [
+        {
+          "term": "social_trusted_by",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_trusted_by",
+      "term": "trusted by",
+      "category": "emotion",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B trusts A.",
+      "inverse": [
+        {
+          "term": "social_trusts",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_jealous",
+      "term": "jealous over a person",
+      "category": "emotion",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A feels jealousy over B in relation to a third person.",
+      "inverse": [
+        {
+          "term": "social_jealousy_target",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "In \"A feels jealousy over B in relation to C\", the object of this edge is B, not C. Preserve the context; rivalry with C requires separate evidence."
+    },
+    {
+      "id": "social_jealousy_target",
+      "term": "person over whom someone is jealous",
+      "category": "emotion",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B feels jealousy over A in relation to a third person.",
+      "inverse": [
+        {
+          "term": "social_jealous",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "In \"A feels jealousy over B in relation to C\", the object of this edge is B, not C. Preserve the context; rivalry with C requires separate evidence."
+    },
+    {
+      "id": "social_emotionally_dependent",
+      "term": "emotionally dependent on",
+      "category": "emotion",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "The text explicitly describes A's emotional dependence on B.",
+      "inverse": [
+        {
+          "term": "social_dependency_target",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": true,
+      "notes": "Do not make a psychological diagnosis from a single action. This always requires review."
+    },
+    {
+      "id": "social_dependency_target",
+      "term": "object of emotional dependence",
+      "category": "emotion",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "The text explicitly describes B's emotional dependence on A.",
+      "inverse": [
+        {
+          "term": "social_emotionally_dependent",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": true,
+      "notes": "Do not make a psychological diagnosis from a single action. This always requires review."
+    },
+    {
+      "id": "social_codependent",
+      "term": "codependent relationship (as stated in the text)",
+      "category": "emotion",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "The text explicitly calls the relationship between A and B codependent.",
+      "inverse": [
+        {
+          "term": "social_codependent",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": true,
+      "notes": "This is the narrator's or character's assessment, not a diagnosis by the application. Do not infer it from indirect signs."
+    },
+    {
+      "id": "social_online_follower",
+      "term": "online follower / subscriber",
+      "category": "digital",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A follows or subscribes to B's posts or channel.",
+      "inverse": [
+        {
+          "term": "social_followed_account",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not assume personal acquaintance or reciprocal following."
+    },
+    {
+      "id": "social_followed_account",
+      "term": "author followed or subscribed to",
+      "category": "digital",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B follows or subscribes to A's posts or channel.",
+      "inverse": [
+        {
+          "term": "social_online_follower",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not assume personal acquaintance or reciprocal following."
+    },
+    {
+      "id": "social_online_contact",
+      "term": "online conversation partner",
+      "category": "digital",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A and B communicate directly over the internet.",
+      "inverse": [
+        {
+          "term": "social_online_contact",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_online_community",
+      "term": "member of the same online community",
+      "category": "digital",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "The text connects A and B through a specific forum, guild, or online group.",
+      "inverse": [
+        {
+          "term": "social_online_community",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": true,
+      "reviewOnly": false,
+      "notes": "Membership alone does not establish direct interaction."
+    },
+    {
+      "id": "social_patron",
+      "term": "patron / benefactor",
+      "category": "support",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A provides patronage or support to B.",
+      "inverse": [
+        {
+          "term": "social_protege",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not confuse this with legal guardianship in the kinship dictionary."
+    },
+    {
+      "id": "social_protege",
+      "term": "protege",
+      "category": "support",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B provides patronage or support to A.",
+      "inverse": [
+        {
+          "term": "social_patron",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not confuse this with legal guardianship in the kinship dictionary."
+    },
+    {
+      "id": "social_helper",
+      "term": "helper",
+      "category": "support",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A helps B in the specified situation.",
+      "inverse": [
+        {
+          "term": "social_help_recipient",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Preserve a one-time action with its context; do not turn it into a permanent role."
+    },
+    {
+      "id": "social_help_recipient",
+      "term": "recipient of help",
+      "category": "support",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B helps A in the specified situation.",
+      "inverse": [
+        {
+          "term": "social_helper",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Preserve a one-time action with its context; do not turn it into a permanent role."
+    },
+    {
+      "id": "social_rescuer",
+      "term": "rescuer",
+      "category": "support",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A rescued B from a specified danger.",
+      "inverse": [
+        {
+          "term": "social_rescued",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_rescued",
+      "term": "rescued person",
+      "category": "support",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B rescued A from a specified danger.",
+      "inverse": [
+        {
+          "term": "social_rescuer",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_care_provider",
+      "term": "caregiver",
+      "category": "support",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A cares for B or provides care to B.",
+      "inverse": [
+        {
+          "term": "social_care_recipient",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not assume kinship or formal guardianship."
+    },
+    {
+      "id": "social_care_recipient",
+      "term": "care recipient",
+      "category": "support",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B cares for A or provides care to A.",
+      "inverse": [
+        {
+          "term": "social_care_provider",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not assume kinship or formal guardianship."
+    },
+    {
+      "id": "social_doctor",
+      "term": "treating physician",
+      "category": "support",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A treats B as a physician.",
+      "inverse": [
+        {
+          "term": "social_patient",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Only explicitly stated roles; do not make a medical inference."
+    },
+    {
+      "id": "social_patient",
+      "term": "patient",
+      "category": "support",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A receives treatment from physician B.",
+      "inverse": [
+        {
+          "term": "social_doctor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Only explicitly stated roles; do not make a medical inference."
+    },
+    {
+      "id": "social_master",
+      "term": "master",
+      "category": "power",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "The text assigns A the role of master in relation to B.",
+      "inverse": [
+        {
+          "term": "social_servant",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Historical and narrative context is required; do not treat an ordinary employee as a servant."
+    },
+    {
+      "id": "social_servant",
+      "term": "servant",
+      "category": "power",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A serves B as a servant.",
+      "inverse": [
+        {
+          "term": "social_master",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Historical and narrative context is required; do not treat an ordinary employee as a servant."
+    },
+    {
+      "id": "social_captor",
+      "term": "captor / person holding another captive",
+      "category": "power",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A holds B captive or in confinement.",
+      "inverse": [
+        {
+          "term": "social_captive",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_captive",
+      "term": "captive / person held in confinement",
+      "category": "power",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B holds A captive or in confinement.",
+      "inverse": [
+        {
+          "term": "social_captor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": ""
+    },
+    {
+      "id": "social_persecutor",
+      "term": "persecutor / pursuer",
+      "category": "power",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "A deliberately persecutes or pursues B.",
+      "inverse": [
+        {
+          "term": "social_persecuted",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not infer an ongoing role from a single incidental act of following."
+    },
+    {
+      "id": "social_persecuted",
+      "term": "persecuted / pursued person",
+      "category": "power",
+      "subjectGender": "any",
+      "aliases": [],
+      "definition": "B deliberately persecutes or pursues A.",
+      "inverse": [
+        {
+          "term": "social_persecutor",
+          "condition": "in the same context and at the same time"
+        }
+      ],
+      "symmetric": false,
+      "reviewOnly": false,
+      "notes": "Do not infer an ongoing role from a single incidental act of following."
+    }
+  ]
+}

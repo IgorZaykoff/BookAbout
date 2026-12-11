@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>BookAbout.Reader</AssemblyName></PropertyGroup>
+  <ItemGroup><Compile Remove="Controls/**/*.cs"/><Page Remove="Controls/**/*.xaml"/><ProjectReference Include="Controls/Mello.Controls.csproj"/><InternalsVisibleTo Include="Checks"/></ItemGroup>
+</Project>

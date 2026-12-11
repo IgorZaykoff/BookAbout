@@ -1,0 +1,576 @@
+<UserControl x:Class="BookForm.MelloWorkspace" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:BookForm" Background="{DynamicResource MelloBackgroundBrush}" FontFamily="Segoe UI" FontSize="15" Foreground="{DynamicResource MelloTextBrush}" Button.Click="CommandClick" SizeChanged="WorkspaceResized" PreviewKeyDown="WorkspaceKey">
+  <UserControl.Resources>
+    <ResourceDictionary Source="/BookForm;component/MelloWorkspace.Styles.xaml" />
+  </UserControl.Resources>
+  <Grid>
+    <DockPanel x:Name="WorkspaceBody">
+      <Border DockPanel.Dock="Top" Height="73" Background="{StaticResource MelloSurfaceBrush}" BorderThickness="0,0,0,1" BorderBrush="{StaticResource MelloBorderBrush}">
+        <DockPanel x:Name="NavFrame" MaxWidth="1460" Margin="32,0">
+          <Button x:Name="SettingsNav" Foreground="#9F452D" Tag="settings" Content="Настройки" Style="{StaticResource Nav}" local:WorkspaceChrome.Icon="" DockPanel.Dock="Right" />
+          <Button x:Name="Brand" Tag="library" Style="{StaticResource Link}" DockPanel.Dock="Left" Padding="0" Margin="0,0,24,0">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource MelloAccentDarkBrush}">
+                <TextBlock Text="" Style="{StaticResource Icon}" Foreground="White" FontSize="22" HorizontalAlignment="Center" />
+              </Border>
+              <TextBlock Text="BookAbout" Style="{StaticResource Heading}" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="24" FontWeight="Bold" Foreground="#34251F" />
+            </StackPanel>
+          </Button>
+          <StackPanel x:Name="TopNav" Orientation="Horizontal">
+            <Button Tag="library" Content="Библиотека" Style="{StaticResource Nav}" local:WorkspaceChrome.Icon="" />
+            <Button Tag="work" Content="Работа с книгой" Style="{StaticResource Nav}" local:WorkspaceChrome.Icon="" />
+            <Button Tag="run" Content="Выполнение" Style="{StaticResource Nav}" local:WorkspaceChrome.Icon="" />
+            <Button Tag="read" Content="Чтение" Style="{StaticResource Nav}" local:WorkspaceChrome.Icon="" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <Border x:Name="NoticeBar" DockPanel.Dock="Bottom" Background="{StaticResource MelloStatusBarBrush}" Padding="20,7" Visibility="Collapsed">
+        <TextBlock x:Name="Notice" />
+      </Border>
+      <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid x:Name="Frame" MaxWidth="1400" Margin="32,28">
+          <StackPanel x:Name="LibraryPage">
+            <DockPanel Margin="0,0,0,20">
+              <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Border VerticalAlignment="Center" Background="#FFF9F2" BorderBrush="{StaticResource MelloBorderBrush}" BorderThickness="1" CornerRadius="9" Padding="10,1" Width="207" Margin="0,0,10,0">
+                  <DockPanel>
+                    <TextBlock Text="" Style="{StaticResource Icon}" Margin="0,0,8,0" Foreground="#715849" />
+                    <Grid>
+                      <TextBlock IsHitTestVisible="False" TextWrapping="NoWrap" x:Name="SearchHint" Text="Название или автор" VerticalAlignment="Center" Foreground="#806657" />
+                      <TextBox x:Name="Search" Height="34" Background="Transparent" MinHeight="32" BorderThickness="0" Padding="0,6" AutomationProperties.Name="Название или автор" TextChanged="SearchChanged" />
+                    </Grid>
+                  </DockPanel>
+                </Border>
+                <Button Tag="import" Content="Добавить книгу" Style="{StaticResource Primary}" local:WorkspaceChrome.Icon="" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Библиотека" Style="{StaticResource Title}" />
+                <TextBlock Text="Оригиналы книг и сохранённые варианты." Style="{StaticResource Caption}" FontSize="15" Margin="0,4,0,0" />
+              </StackPanel>
+            </DockPanel>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width=".81*" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="1.2*" />
+              </Grid.ColumnDefinitions>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <DockPanel Margin="22,18,22,13">
+                    <TextBlock Style="{StaticResource Caption}" x:Name="BookCount" DockPanel.Dock="Right" VerticalAlignment="Center" />
+                    <TextBlock Text="Мои книги" Style="{StaticResource Heading}" />
+                  </DockPanel>
+                  <StackPanel x:Name="ShelfFilters" Orientation="Horizontal" Margin="20,0,12,14">
+                    <Button Tag="filter:Все" Content="Все" Style="{StaticResource Filter}" />
+                    <Button Tag="filter:Художественная" Content="Художественные" Style="{StaticResource Filter}" />
+                    <Button Tag="filter:Научпоп" Content="Научпоп" Style="{StaticResource Filter}" />
+                  </StackPanel>
+                  <ListBox x:Name="Shelf" Margin="9,0,9,9" ItemContainerStyle="{StaticResource ShelfRow}" MaxHeight="615" SelectionChanged="BookChanged" MouseDoubleClick="ShelfDoubleClick">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="46" />
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="14" />
+                          </Grid.ColumnDefinitions>
+                          <Border Background="{StaticResource MelloInputBrush}" Width="42" Height="61" CornerRadius="3">
+                            <Image Source="{Binding Cover}" Stretch="Uniform" />
+                          </Border>
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="7,0">
+                            <TextBlock Text="{Binding Book.Title}" ToolTip="{Binding Book.Title}" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="43" FontWeight="SemiBold" FontSize="16" />
+                            <TextBlock Text="{Binding Book.Author}" Foreground="{StaticResource MelloLabelTextBrush}" FontSize="13" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="2" Text="" Style="{StaticResource Icon}" FontSize="12" Foreground="#9F452D" />
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="2" Style="{StaticResource Card}">
+                <StackPanel>
+                  <Border x:Name="BookHero" MinHeight="200" CornerRadius="15,15,0,0" SizeChanged="ClipHero">
+                    <Grid>
+                      <Grid.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#3A291F" Offset="0" /><GradientStop Color="#6D4A38" Offset="1" /></LinearGradientBrush>
+                      </Grid.Background>
+                      <Border>
+                        <Border.Background>
+                          <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                            <GradientStop Color="#F0231610" Offset="0" />
+                            <GradientStop Color="#B728160F" Offset=".51" />
+                            <GradientStop Color="#4D2D1910" Offset="1" />
+                          </LinearGradientBrush>
+                        </Border.Background>
+                      </Border>
+                      <Grid Margin="24,18">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="96" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                          <TextBlock Style="{StaticResource Heading}" x:Name="Author" FontSize="19" FontStyle="Italic" Foreground="#EAD5BB" />
+                          <TextBlock Style="{StaticResource Title}" x:Name="BookTitle" Foreground="#FFF4E1" FontSize="37" Margin="0,6,10,0" />
+                          <TextBlock Style="{StaticResource Caption}" x:Name="Genre" Foreground="#EFDBCA" Margin="0,13,0,0" />
+                        </StackPanel>
+                        <Image x:Name="Cover" Grid.Column="1" Width="80" MaxHeight="145" Stretch="Uniform" RenderTransformOrigin=".5,.5">
+                          <Image.RenderTransform>
+                            <RotateTransform Angle="3" />
+                          </Image.RenderTransform>
+                          <Image.Effect>
+                            <DropShadowEffect ShadowDepth="6" BlurRadius="12" Opacity=".55" />
+                          </Image.Effect>
+                        </Image>
+                      </Grid>
+                    </Grid>
+                  </Border>
+                  <StackPanel Margin="20,17">
+                    <DockPanel>
+                      <TextBlock Style="{StaticResource Caption}" x:Name="BookStatus" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#40654D" FontWeight="SemiBold" />
+                      <TextBlock Style="{StaticResource Subhead}" x:Name="ResultHeading" Margin="0" />
+                    </DockPanel>
+                    <TextBlock x:Name="ResultTitle" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,4" />
+                    <TextBlock Style="{StaticResource Caption}" x:Name="VersionInfo" />
+                    <Border x:Name="BookMetrics" BorderBrush="{StaticResource Thin}" BorderThickness="0,1" Margin="0,17,0,17">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" BorderThickness="0" BorderBrush="{StaticResource Thin}" Padding="0,12,4,12">
+                          <StackPanel>
+                            <TextBlock Text="ОБЪЁМ" Style="{StaticResource Kicker}" />
+                            <TextBlock Style="{StaticResource Heading}" x:Name="BookLength" FontSize="22" Margin="0,5,0,0" />
+                          </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{StaticResource Thin}" Padding="13,12,0,12">
+                          <StackPanel>
+                            <TextBlock Text="ОТ ОРИГИНАЛА" Style="{StaticResource Kicker}" />
+                            <TextBlock Style="{StaticResource Heading}" x:Name="BookRatio" FontSize="22" Margin="0,5,0,0" />
+                          </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{StaticResource Thin}" Padding="13,12,0,12">
+                          <StackPanel>
+                            <TextBlock Text="ВРЕМЯ" Style="{StaticResource Kicker}" />
+                            <TextBlock Style="{StaticResource Heading}" x:Name="BookTime" FontSize="22" Margin="0,5,0,0" />
+                          </StackPanel>
+                        </Border>
+                      </Grid>
+                    </Border>
+                    <WrapPanel>
+                      <Button Tag="read" Content="Читать" Style="{StaticResource Primary}" local:WorkspaceChrome.Icon="" x:Name="Read" Margin="0,0,9,0" />
+                      <Button Tag="work" Content="Работа с книгой" Style="{StaticResource Action}" local:WorkspaceChrome.Icon="" />
+                      <Button Tag="resume" Content="Продолжить" Style="{StaticResource Link}" local:WorkspaceChrome.Icon="" x:Name="ContinueBook" Visibility="Collapsed" />
+                    </WrapPanel>
+                  </StackPanel>
+                  <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource Thin}" Padding="20,10">
+                    <DockPanel>
+                      <Button Tag="versions" Content="Варианты и экспорт" Style="{StaticResource Link}" local:WorkspaceChrome.Icon="" x:Name="VersionsLink" DockPanel.Dock="Right" />
+                      <WrapPanel>
+                        <Button Tag="about" Content="О чём книга" Style="{StaticResource Link}" local:WorkspaceChrome.Icon="" />
+                        <Button x:Name="FindCover" Tag="findCover" Content="Найти обложку" Style="{StaticResource Link}" Visibility="Collapsed" />
+                      </WrapPanel>
+                    </DockPanel>
+                  </Border>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </StackPanel>
+          <StackPanel x:Name="WorkPage" Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+              <Image x:Name="WorkCover" Width="21" Height="31" Stretch="Uniform" Margin="0,0,10,0" />
+              <TextBlock Style="{StaticResource Caption}" x:Name="WorkBook" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            <DockPanel Margin="0,0,0,17">
+              <Button Tag="prepare" Content="Подготовка и оригинал" Style="{StaticResource Action}" local:WorkspaceChrome.Icon="" DockPanel.Dock="Right" VerticalAlignment="Center" />
+              <TextBlock Text="Работа с книгой" Style="{StaticResource Title}" />
+            </DockPanel>
+            <Border HorizontalAlignment="Left" Background="#E9DACB" CornerRadius="12" Padding="5" Margin="0,0,0,20">
+              <StackPanel Orientation="Horizontal" x:Name="WorkTabs">
+                <Button Tag="about" Content="О чём книга" Style="{StaticResource Segment}" />
+                <Button Tag="fiction" Content="Художественный пересказ" Style="{StaticResource Segment}" />
+                <Button Tag="theses" Content="Научпоп · тезисы" Style="{StaticResource Segment}" />
+              </StackPanel>
+            </Border>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.56*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width=".73*" MinWidth="285" />
+              </Grid.ColumnDefinitions>
+              <Border Style="{StaticResource Card}" Padding="20">
+                <StackPanel>
+                  <StackPanel x:Name="FictionPane">
+                    <TextBlock Text="Способ пересказа" Style="{StaticResource Subhead}" />
+                    <ListBox x:Name="Fiction" Style="{StaticResource ChoiceList}" SelectionChanged="OptionChanged" />
+                    <Border Style="{StaticResource Separator}" />
+                    <TextBlock Text="Оставить от оригинала" Style="{StaticResource Subhead}" />
+                    <WrapPanel>
+                      <ListBox x:Name="Volume" ItemContainerStyle="{StaticResource VolumeRow}" SelectionChanged="OptionChanged">
+                        <ListBox.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                          </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                      </ListBox>
+                      <TextBlock Style="{StaticResource Caption}" x:Name="TargetChars" VerticalAlignment="Center" Margin="4,0,0,0" />
+                    </WrapPanel>
+                  </StackPanel>
+                  <StackPanel x:Name="ThesisPane">
+                    <TextBlock Text="Способ формирования тезисов" Style="{StaticResource Subhead}" />
+                    <ListBox x:Name="Method" Style="{StaticResource ChoiceList}" SelectionChanged="OptionChanged" />
+                    <DockPanel Margin="0,10,0,0">
+                      <Button Tag="full" Content="Выбрать полный маршрут" Style="{StaticResource Link}" x:Name="Full" DockPanel.Dock="Right" />
+                      <CheckBox x:Name="Fast" VerticalAlignment="Center" Content="Ускоренный вариант" Click="SpeedClick" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Caption}" x:Name="ThesisName" />
+                    <StackPanel x:Name="GraphSteps">
+                      <Border Style="{StaticResource Separator}" />
+                      <TextBlock Text="Этапы графа" Style="{StaticResource Subhead}" />
+                      <WrapPanel x:Name="Steps" />
+                    </StackPanel>
+                  </StackPanel>
+                  <StackPanel x:Name="ProfilePane">
+                    <Border Style="{StaticResource Separator}" />
+                    <TextBlock Text="Модели и бюджет" Style="{StaticResource Subhead}" />
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.15*" />
+                        <ColumnDefinition Width="13" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock Text="Профиль моделей" Style="{StaticResource Caption}" Margin="0,0,0,5" />
+                        <ComboBox x:Name="Profile" AutomationProperties.Name="Профиль моделей" SelectionChanged="OptionChanged" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Text="Лимит платных запросов" Style="{StaticResource Caption}" Margin="0,0,0,5" />
+                        <TextBox x:Name="Limit" Height="37" MinHeight="37" Padding="5,0" VerticalContentAlignment="Center" AutomationProperties.Name="Лимит платных запросов" LostFocus="CommitLimit" KeyDown="LimitKey" />
+                      </StackPanel>
+                    </Grid>
+                  </StackPanel>
+                  <StackPanel x:Name="AboutPane">
+                    <TextBlock Text="О чём книга" Style="{StaticResource Heading}" />
+                    <TextBlock Style="{StaticResource Caption}" x:Name="AboutStatus" Margin="0,8,0,15" />
+                    <ItemsControl x:Name="AboutSections">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <StackPanel Margin="0,0,0,13">
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource Subhead}" Foreground="#9F452D" Margin="0,0,0,3" />
+                            <TextBlock Text="{Binding Body}" FontFamily="Georgia" FontSize="17" LineHeight="25" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Tag="copy" Content="Скопировать обзор" Style="{StaticResource Link}" local:WorkspaceChrome.Icon="" HorizontalAlignment="Left" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Grid.Column="2">
+                <StackPanel>
+                  <Border CornerRadius="15,15,0,0" Background="#35251F" Padding="23,20">
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource Kicker}" x:Name="PreflightLabel" Foreground="#D9B9A1" />
+                      <TextBlock Style="{StaticResource Heading}" x:Name="RouteTitle" FontSize="27" Foreground="#FFF3E3" Margin="0,5,0,0" />
+                    </StackPanel>
+                  </Border>
+                  <StackPanel Margin="19,12,19,18">
+                    <StackPanel x:Name="AboutModels">
+                      <TextBlock Text="Модель обзора" Style="{StaticResource Caption}" />
+                      <ComboBox x:Name="QuickModel" SelectionChanged="OptionChanged" Margin="0,6" />
+                      <Button Tag="refreshModels" Content="Обновить модели" Style="{StaticResource Link}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                    <ItemsControl x:Name="Assignments">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border Padding="0,9" BorderThickness="0,0,0,1" BorderBrush="{StaticResource Thin}">
+                            <Grid>
+                              <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                              </Grid.ColumnDefinitions>
+                              <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                              <TextBlock x:Name="FixedValue" Grid.Column="1" Text="{Binding Value}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" />
+                              <ComboBox x:Name="StageModel" Grid.Column="1" Width="132" MinHeight="31" Visibility="Collapsed"
+                                        AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Value}" IsEnabled="{Binding Editable}"
+                                        ItemsSource="{Binding Choices}" DisplayMemberPath="Label" SelectedValuePath="Id"
+                                        SelectedValue="{Binding Model, Mode=OneWay}" SelectionChanged="ChangeStageModel" />
+                            </Grid>
+                          </Border>
+                          <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding HasModel}" Value="True">
+                              <Setter TargetName="FixedValue" Property="Visibility" Value="Collapsed" />
+                              <Setter TargetName="StageModel" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                          </DataTemplate.Triggers>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button x:Name="RefreshStageModels" Tag="refreshStageModels" Content="Обновить модели" Style="{StaticResource Link}" HorizontalAlignment="Left" />
+                    <TextBlock Style="{StaticResource Caption}" x:Name="Summary" />
+                    <TextBlock Style="{StaticResource Caption}" x:Name="Saved" Foreground="#40654D" FontWeight="SemiBold" Margin="0,9,0,0" />
+                    <Button Tag="launch" Content="Запустить пересказ" Style="{StaticResource Primary}" local:WorkspaceChrome.Icon="" x:Name="Launch" Margin="0,17,0,0" />
+                  </StackPanel>
+                  <Border Padding="22,8" BorderBrush="{StaticResource Thin}" BorderThickness="0,1,0,0">
+                    <Expander Header="Что сохранится" Style="{StaticResource Details}" x:Name="WorkDetails">
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" x:Name="SaveNote" />
+                        <Button Tag="details" Content="Материалы и параметры этапов" Style="{StaticResource Link}" HorizontalAlignment="Left" />
+                      </StackPanel>
+                    </Expander>
+                  </Border>
+                  <Border x:Name="LiteraryFooter" Padding="22,8" BorderBrush="{StaticResource Thin}" BorderThickness="0,1,0,0">
+                    <Expander Header="Полный литературный обзор" Style="{StaticResource Details}" x:Name="LiteraryDetails">
+                      <StackPanel>
+                        <Button Tag="literary" Content="Открыть полный обзор" Style="{StaticResource Link}" local:WorkspaceChrome.Icon="" HorizontalAlignment="Left" />
+                      </StackPanel>
+                    </Expander>
+                  </Border>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </StackPanel>
+          <StackPanel x:Name="Preparation" Visibility="Collapsed">
+            <TextBlock Text="Подготовка книги" Style="{StaticResource Title}" />
+            <Border Style="{StaticResource Card}" Padding="20" HorizontalAlignment="Stretch">
+              <StackPanel>
+                <TextBlock x:Name="PrepBook" Style="{StaticResource Heading}" />
+                <TextBlock Text="Рабочая копия оригинала" Style="{StaticResource Caption}" />
+                <RichTextBox x:Name="Editor" Height="350" Padding="12" FontFamily="Georgia" FontSize="17" Background="{StaticResource MelloSurfaceBrush}" BorderBrush="{StaticResource MelloBorderBrush}" VerticalScrollBarVisibility="Auto" AcceptsTab="True" TextChanged="EditorChanged" />
+                <WrapPanel VerticalAlignment="Center" Margin="0,10">
+                  <TextBlock Text="Доля книги для тезисов от начала" VerticalAlignment="Center" />
+                  <Slider x:Name="Share" Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Width="160" VerticalAlignment="Center" Margin="12,0" />
+                  <TextBlock Text="{Binding ElementName=Share,Path=Value,StringFormat={}{0:0}%}" VerticalAlignment="Center" />
+                </WrapPanel>
+                <WrapPanel>
+                  <Button x:Name="OpeningEpigraph" Tag="openingEpigraph" Content="Включить вступительный эпиграф…" />
+                  <Button Tag="savePrep" Content="Сохранить рабочую копию" />
+                  <Button Tag="work" Content="К работе с книгой" Style="{StaticResource Primary}" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <StackPanel x:Name="Settings" Visibility="Collapsed">
+            <TextBlock Text="Настройки" Style="{StaticResource Title}" />
+            <Border Style="{StaticResource Card}" Padding="20" HorizontalAlignment="Left" Width="650">
+              <StackPanel>
+                <TextBlock Text="Подключения" Style="{StaticResource Heading}" />
+                <TextBlock Text="OpenAI · Luna" Style="{StaticResource Caption}" />
+                <PasswordBox x:Name="CloudKey" Padding="8" AutomationProperties.Name="Новый ключ OpenAI" />
+                <TextBlock x:Name="KeyStatus" Style="{StaticResource Caption}" />
+                <WrapPanel>
+                  <Button Tag="saveKey" Content="Сохранить ключ" />
+                  <Button Tag="forgetKey" Content="Удалить ключ" />
+                </WrapPanel>
+                <TextBlock Margin="0,15,0,2" Text="Модели LM Studio" Style="{StaticResource Heading}" />
+                <TextBlock x:Name="LocalStatus" Style="{StaticResource Caption}" />
+                <ComboBox x:Name="RuntimeModel" SelectionChanged="RuntimeModelChanged" Margin="0,4,0,6" AutomationProperties.Name="Локальная модель" />
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Контекстное окно, токенов" Style="{StaticResource Caption}"/>
+                    <TextBox x:Name="RuntimeContext" AutomationProperties.Name="Контекстное окно, токенов" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="Параллельные запросы" Style="{StaticResource Caption}"/>
+                    <TextBox x:Name="RuntimeStreams" AutomationProperties.Name="Параллельные запросы" />
+                  </StackPanel>
+                </Grid>
+                <WrapPanel>
+                  <Button x:Name="SaveRuntime" Tag="saveLocalRuntime" Content="Сохранить для модели"/>
+                  <Button Tag="localCatalog" Content="Обновить список" />
+                </WrapPanel>
+                <TextBlock Text="Экспорт" Margin="0,16,0,4" Style="{StaticResource Heading}" />
+                <TextBlock x:Name="FolderStatus" Style="{StaticResource Caption}" />
+                <WrapPanel>
+                  <Button Tag="exportFolder" Content="Выбрать папку…" />
+                  <Button Tag="advancedSettings" Content="Дополнительные параметры" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <StackPanel x:Name="RunPage" Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+              <Image x:Name="RunCover" Width="21" Height="31" Stretch="Uniform" Margin="0,0,10,0" />
+              <TextBlock Style="{StaticResource Caption}" x:Name="RunBook" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            <DockPanel Margin="0,0,0,20">
+              <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Button Tag="runRead" Content="Читать пересказ" Style="{StaticResource Primary}" local:WorkspaceChrome.Icon="" x:Name="RunRead" />
+                <Button Tag="resume" Content="Продолжить с сохранённого места" Style="{StaticResource Primary}" local:WorkspaceChrome.Icon="" x:Name="Resume" />
+                <Button Tag="stop" Content="Остановить" Style="{StaticResource Action}" local:WorkspaceChrome.Icon="" x:Name="Stop" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Title}" x:Name="RunHeading" />
+                <TextBlock Style="{StaticResource Caption}" x:Name="RunSubhead" FontSize="15" Margin="0,4,0,0" />
+              </StackPanel>
+            </DockPanel>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.56*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width=".73*" MinWidth="285" />
+              </Grid.ColumnDefinitions>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <Border CornerRadius="15,15,0,0" Padding="25,21">
+                    <Border.Background>
+                      <LinearGradientBrush StartPoint="0,.5" EndPoint="1,.5">
+                        <GradientStop Color="#36271F" Offset="0" />
+                        <GradientStop Color="#594031" Offset="1" />
+                      </LinearGradientBrush>
+                    </Border.Background>
+                    <StackPanel>
+                      <DockPanel>
+                        <TextBlock Style="{StaticResource Caption}" x:Name="RunUnits" Foreground="#EFDBCA" DockPanel.Dock="Right" />
+                        <TextBlock Style="{StaticResource Caption}" x:Name="RunState" FontWeight="SemiBold" Foreground="#B9DABA" />
+                      </DockPanel>
+                      <TextBlock Style="{StaticResource Heading}" x:Name="RunTitle" FontSize="32" Foreground="#FFF6E9" Margin="0,10,0,12" />
+                      <ProgressBar x:Name="Progress" Height="7" BorderThickness="0" Foreground="#E3A473" Background="#7B6554">
+                        <ProgressBar.Template>
+                          <ControlTemplate TargetType="ProgressBar">
+                            <Grid x:Name="PART_Track">
+                              <Border Background="{TemplateBinding Background}" CornerRadius="3" />
+                              <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="3" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                              <Trigger Property="IsIndeterminate" Value="True">
+                                <Setter TargetName="PART_Indicator" Property="Opacity" Value=".55" />
+                                <Setter TargetName="PART_Indicator" Property="Width" Value="55" />
+                                <Trigger.EnterActions>
+                                  <BeginStoryboard>
+                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                      <DoubleAnimation Storyboard.TargetName="PART_Indicator" Storyboard.TargetProperty="Opacity" From=".3" To="1" Duration="0:0:0.8" />
+                                    </Storyboard>
+                                  </BeginStoryboard>
+                                </Trigger.EnterActions>
+                              </Trigger>
+                            </ControlTemplate.Triggers>
+                          </ControlTemplate>
+                        </ProgressBar.Template>
+                      </ProgressBar>
+                      <TextBlock Style="{StaticResource Caption}" x:Name="ProgressText" Foreground="#EFDBCA" Margin="0,10,0,0" />
+                      <TextBlock Style="{StaticResource Caption}" x:Name="RunVolume" Foreground="#FFF6E9" Margin="0,6,0,0" />
+                      <ScrollViewer x:Name="LiveRequestsBox" MaxHeight="111" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+                        <TextBlock Style="{StaticResource Caption}" x:Name="LiveRequests" Foreground="#F7D1AC" />
+                      </ScrollViewer>
+                    </StackPanel>
+                  </Border>
+                  <Border Background="#F8ECDF" Padding="22,10">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="55" />
+                        <ColumnDefinition Width="68" />
+                        <ColumnDefinition Width="100" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="Этап" Style="{StaticResource Caption}" Grid.Column="0" TextAlignment="Left" FontSize="12" VerticalAlignment="Center" />
+                      <TextBlock Text="Время" Style="{StaticResource Caption}" Grid.Column="1" TextAlignment="Right" FontSize="12" VerticalAlignment="Center" />
+                      <TextBlock Text="Запросы" Style="{StaticResource Caption}" Grid.Column="2" TextAlignment="Right" FontSize="12" VerticalAlignment="Center" />
+                      <TextBlock Text="USD" Style="{StaticResource Caption}" Grid.Column="3" TextAlignment="Right" FontSize="12" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                  <ItemsControl x:Name="StageList">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource Thin}" Padding="22,12">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*" />
+                              <ColumnDefinition Width="55" />
+                              <ColumnDefinition Width="68" />
+                              <ColumnDefinition Width="100" />
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Margin="0,0,8,0">
+                              <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" Foreground="{Binding Ink}" FontSize="13" Width="24" />
+                              <StackPanel>
+                                <TextBlock Text="{Binding Title}" FontSize="14" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Progress}" Style="{StaticResource Caption}" FontSize="12" TextWrapping="Wrap" Visibility="{Binding ProgressVisibility}" />
+                              </StackPanel>
+                            </DockPanel>
+                            <TextBlock Text="{Binding Time}" Grid.Column="1" TextAlignment="Right" FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Requests}" Grid.Column="2" TextAlignment="Right" FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Money}" Grid.Column="3" TextAlignment="Right" FontSize="14" VerticalAlignment="Center" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Border Padding="22,8" BorderBrush="{StaticResource Thin}" BorderThickness="0,1,0,0">
+                    <Expander Header="Диагностика и сохранённые этапы" Style="{StaticResource Details}">
+                      <StackPanel>
+                        <Button Tag="details" Content="Посмотреть материалы этапа" Style="{StaticResource Link}" local:WorkspaceChrome.Icon="" HorizontalAlignment="Left" />
+                        <TextBlock Style="{StaticResource Caption}" x:Name="RunDiagnostics" LineHeight="20" />
+                      </StackPanel>
+                    </Expander>
+                  </Border>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="2" Style="{StaticResource Card}">
+                <StackPanel>
+                  <StackPanel Margin="20,18">
+                    <TextBlock Text="Время и расходы" Style="{StaticResource Heading}" Margin="0,0,0,18" />
+                    <TextBlock Style="{StaticResource Kicker}" x:Name="CostLabel" />
+                    <TextBlock Style="{StaticResource Heading}" x:Name="RunMoney" FontSize="35" Foreground="#9F452D" Margin="0,5,0,14" />
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0">
+                        <TextBlock Text="ВРЕМЯ С ПАУЗАМИ" Style="{StaticResource Kicker}" />
+                        <TextBlock Style="{StaticResource Heading}" x:Name="RunElapsed" FontSize="27" Margin="0,5,0,0" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Style="{StaticResource Kicker}" x:Name="RequestsLabel" />
+                        <TextBlock Style="{StaticResource Heading}" x:Name="RunCount" FontSize="27" Margin="0,5,0,0" />
+                      </StackPanel>
+                    </Grid>
+                    <TextBlock Style="{StaticResource Caption}" x:Name="LocalCount" />
+                    <TextBlock x:Name="RunEstimate" Style="{StaticResource Caption}" Margin="0,10,0,0" LineHeight="19" Visibility="Collapsed" />
+                    <Border x:Name="PriceNoteBox" Padding="0,11,0,0" Margin="0,15,0,0" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Thin}">
+                      <TextBlock Style="{StaticResource Caption}" x:Name="PriceNote" LineHeight="20" />
+                    </Border>
+                  </StackPanel>
+                  <Border x:Name="SpendFooter" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Thin}" Background="#FBF2E7" Padding="20,12" CornerRadius="0,0,15,15">
+                    <StackPanel>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Caption}" x:Name="BookSpendLabel" Margin="0,0,8,0" />
+                        <TextBlock x:Name="BookSpend" FontSize="14" FontWeight="SemiBold" Grid.Column="1" TextAlignment="Right" />
+                      </Grid>
+                      <TextBlock Style="{StaticResource Caption}" x:Name="BookSpendNote" Margin="0,3,0,0" />
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+    </DockPanel>
+    <Border x:Name="VersionsDialog" Background="#6630221A" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+      <Border Style="{StaticResource Card}" Padding="24" Width="510" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel>
+          <DockPanel>
+            <Button x:Name="CloseEditions" Tag="closeVersions" Content="Закрыть" Style="{StaticResource Link}" local:WorkspaceChrome.Icon="" DockPanel.Dock="Right" />
+            <TextBlock Text="Варианты и экспорт" Style="{StaticResource Heading}" />
+          </DockPanel>
+          <TextBlock Style="{StaticResource Caption}" x:Name="VersionBook" Margin="0,10,0,12" />
+          <ComboBox x:Name="Versions" DisplayMemberPath="Caption" AutomationProperties.Name="Вариант книги" SelectionChanged="VersionChanged" />
+          <TextBlock Style="{StaticResource Caption}" x:Name="ExportNote" Margin="0,12" />
+          <WrapPanel>
+            <Button Tag="export" Content="Экспорт…" Style="{StaticResource Primary}" local:WorkspaceChrome.Icon="" Margin="0,0,8,0" />
+            <Button Tag="compareEditions" Content="Сравнить версии" Style="{StaticResource Action}" />
+              <Button Tag="editEdition" Content="Исправить абзац" Style="{StaticResource Action}" />
+              <Button Tag="catalog" Content="Управление библиотекой" Style="{StaticResource Action}" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</UserControl>

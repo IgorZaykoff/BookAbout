@@ -1,0 +1,353 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:Mello.Controls">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/Mello.Controls;component/Themes/MelloTheme.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <Duration x:Key="MelloFieldAnimationDuration">0:0:0.16</Duration>
+
+    <Style x:Key="MelloFloatingComboBoxItemStyle" TargetType="ComboBoxItem">
+        <Setter Property="Foreground" Value="{StaticResource MelloTextBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBoxItem">
+                    <Border x:Name="ItemChrome"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="8"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="ItemChrome" Property="Background" Value="#F8ECDF" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="ItemChrome" Property="Background" Value="#F4E2D1" />
+                            <Setter Property="Foreground" Value="{StaticResource MelloAccentDarkBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type local:FloatingLabelTextBox}">
+        <Setter Property="MinHeight" Value="56" />
+        <Setter Property="Background" Value="{StaticResource MelloInputBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource MelloTextBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource MelloBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="LabelBrush" Value="{StaticResource MelloLabelTextBrush}" />
+        <Setter Property="ActiveLabelBrush" Value="{StaticResource MelloAccentDarkBrush}" />
+        <Setter Property="CaretBrush" Value="{StaticResource MelloAccentDarkBrush}" />
+        <Setter Property="SelectionBrush" Value="#66C9663D" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type local:FloatingLabelTextBox}">
+                    <Grid SnapsToDevicePixels="True">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="LabelColumn" Width="0" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="Chrome"
+                                Grid.Column="0"
+                                Grid.ColumnSpan="2"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="14" />
+                        <ScrollViewer x:Name="PART_ContentHost"
+                                      Grid.Column="0"
+                                      Grid.ColumnSpan="2"
+                                      Margin="13,18,13,5"
+                                      VerticalAlignment="Stretch"
+                                      VerticalContentAlignment="Center" />
+                        <TextBlock x:Name="LabelPresenter"
+                                   Grid.Column="0"
+                                   Grid.ColumnSpan="2"
+                                   Text="{TemplateBinding Label}"
+                                   Foreground="{TemplateBinding LabelBrush}"
+                                   FontSize="{TemplateBinding FontSize}"
+                                   HorizontalAlignment="Left"
+                                   VerticalAlignment="Center"
+                                   Margin="13,0,8,0"
+                                   IsHitTestVisible="False"
+                                   RenderTransformOrigin="0,0.5">
+                            <TextBlock.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="LabelScale" ScaleX="1" ScaleY="1" />
+                                    <TranslateTransform x:Name="LabelTranslate" Y="0" />
+                                </TransformGroup>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                        <TextBlock x:Name="LeftLabelPresenter"
+                                   Grid.Column="0"
+                                   Text="{TemplateBinding Label}"
+                                   Foreground="{TemplateBinding LabelBrush}"
+                                   FontSize="{TemplateBinding FontSize}"
+                                   HorizontalAlignment="Left"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,12,0"
+                                   Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource MelloAccentBrush}" />
+                            <Setter TargetName="Chrome" Property="BorderThickness" Value="2" />
+                        </Trigger>
+                        <Trigger Property="IsLabelFloated" Value="True">
+                            <Setter TargetName="LabelPresenter" Property="Foreground" Value="{Binding ActiveLabelBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="LabelScale" Storyboard.TargetProperty="ScaleX"
+                                                         To="0.78" Duration="{StaticResource MelloFieldAnimationDuration}" />
+                                        <DoubleAnimation Storyboard.TargetName="LabelScale" Storyboard.TargetProperty="ScaleY"
+                                                         To="0.78" Duration="{StaticResource MelloFieldAnimationDuration}" />
+                                        <DoubleAnimation Storyboard.TargetName="LabelTranslate" Storyboard.TargetProperty="Y"
+                                                         To="-16" Duration="{StaticResource MelloFieldAnimationDuration}"
+                                                         AccelerationRatio="0.15" DecelerationRatio="0.65" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="LabelScale" Storyboard.TargetProperty="ScaleX"
+                                                         To="1" Duration="{StaticResource MelloFieldAnimationDuration}" />
+                                        <DoubleAnimation Storyboard.TargetName="LabelScale" Storyboard.TargetProperty="ScaleY"
+                                                         To="1" Duration="{StaticResource MelloFieldAnimationDuration}" />
+                                        <DoubleAnimation Storyboard.TargetName="LabelTranslate" Storyboard.TargetProperty="Y"
+                                                         To="0" Duration="{StaticResource MelloFieldAnimationDuration}"
+                                                         AccelerationRatio="0.15" DecelerationRatio="0.65" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="LabelPlacement" Value="Left">
+                            <Setter TargetName="LabelColumn" Property="Width" Value="Auto" />
+                            <Setter TargetName="Chrome" Property="Grid.Column" Value="1" />
+                            <Setter TargetName="Chrome" Property="Grid.ColumnSpan" Value="1" />
+                            <Setter TargetName="PART_ContentHost" Property="Grid.Column" Value="1" />
+                            <Setter TargetName="PART_ContentHost" Property="Grid.ColumnSpan" Value="1" />
+                            <Setter TargetName="LabelPresenter" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="LeftLabelPresenter" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Chrome" Property="Opacity" Value="0.62" />
+                        </Trigger>
+                        <Trigger Property="Validation.HasError" Value="True">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="#B64E3B" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type local:FloatingLabelComboBox}">
+        <Setter Property="MinHeight" Value="56" />
+        <Setter Property="Background" Value="{StaticResource MelloInputBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource MelloTextBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource MelloBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="LabelBrush" Value="{StaticResource MelloLabelTextBrush}" />
+        <Setter Property="ActiveLabelBrush" Value="{StaticResource MelloAccentDarkBrush}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MaxDropDownHeight" Value="320" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource MelloFloatingComboBoxItemStyle}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type local:FloatingLabelComboBox}">
+                    <Grid SnapsToDevicePixels="True">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="LabelColumn" Width="0" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="Chrome"
+                                Grid.Column="0"
+                                Grid.ColumnSpan="2"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="14" />
+
+                        <ContentPresenter x:Name="SelectionPresenter"
+                                          Grid.Column="0"
+                                          Grid.ColumnSpan="2"
+                                          Content="{TemplateBinding SelectionBoxItem}"
+                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                          ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                          Margin="13,18,40,5"
+                                          HorizontalAlignment="Left"
+                                          VerticalAlignment="Center"
+                                          IsHitTestVisible="False" />
+
+                        <TextBox x:Name="PART_EditableTextBox"
+                                 Grid.Column="0"
+                                 Grid.ColumnSpan="2"
+                                 Text="{Binding Text, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 Foreground="{TemplateBinding Foreground}"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Margin="10,18,40,5"
+                                 Padding="3,0"
+                                 VerticalContentAlignment="Center"
+                                 Visibility="Hidden" />
+
+                        <ToggleButton x:Name="DropDownToggle"
+                                      Grid.Column="0"
+                                      Grid.ColumnSpan="2"
+                                      Focusable="False"
+                                      ClickMode="Press"
+                                      IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                      HorizontalAlignment="Stretch"
+                                      Background="Transparent"
+                                      BorderThickness="0">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border Background="Transparent" CornerRadius="0,14,14,0">
+                                        <Path x:Name="Arrow"
+                                              Data="M 0 0 L 8 0 L 4 5 Z"
+                                              Fill="{StaticResource MelloLabelTextBrush}"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,16,0" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Arrow" Property="Fill" Value="{StaticResource MelloAccentDarkBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+
+                        <TextBlock x:Name="LabelPresenter"
+                                   Grid.Column="0"
+                                   Grid.ColumnSpan="2"
+                                   Text="{TemplateBinding Label}"
+                                   Foreground="{TemplateBinding LabelBrush}"
+                                   FontSize="{TemplateBinding FontSize}"
+                                   HorizontalAlignment="Left"
+                                   VerticalAlignment="Center"
+                                   Margin="13,0,42,0"
+                                   IsHitTestVisible="False"
+                                   RenderTransformOrigin="0,0.5">
+                            <TextBlock.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="LabelScale" ScaleX="1" ScaleY="1" />
+                                    <TranslateTransform x:Name="LabelTranslate" Y="0" />
+                                </TransformGroup>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                        <TextBlock x:Name="LeftLabelPresenter"
+                                   Grid.Column="0"
+                                   Text="{TemplateBinding Label}"
+                                   Foreground="{TemplateBinding LabelBrush}"
+                                   FontSize="{TemplateBinding FontSize}"
+                                   HorizontalAlignment="Left"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,12,0"
+                                   Visibility="Collapsed" />
+
+                        <Popup x:Name="PART_Popup"
+                               Placement="Bottom"
+                               IsOpen="{TemplateBinding IsDropDownOpen}"
+                               AllowsTransparency="True"
+                               Focusable="False"
+                               PopupAnimation="Fade">
+                            <Border MinWidth="{Binding ActualWidth, ElementName=Chrome}"
+                                    MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                    Margin="0,5,0,0"
+                                    Padding="5"
+                                    Background="{StaticResource MelloSurfaceBrush}"
+                                    BorderBrush="{StaticResource MelloBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.18" Color="#6B4939" />
+                                </Border.Effect>
+                                <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter />
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEditable" Value="True">
+                            <Setter TargetName="SelectionPresenter" Property="Visibility" Value="Hidden" />
+                            <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="DropDownToggle" Property="HorizontalAlignment" Value="Right" />
+                            <Setter TargetName="DropDownToggle" Property="Width" Value="40" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource MelloAccentBrush}" />
+                            <Setter TargetName="Chrome" Property="BorderThickness" Value="2" />
+                        </Trigger>
+                        <Trigger Property="IsDropDownOpen" Value="True">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource MelloAccentBrush}" />
+                            <Setter TargetName="Chrome" Property="BorderThickness" Value="2" />
+                        </Trigger>
+                        <Trigger Property="IsLabelFloated" Value="True">
+                            <Setter TargetName="LabelPresenter" Property="Foreground" Value="{Binding ActiveLabelBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="LabelScale" Storyboard.TargetProperty="ScaleX"
+                                                         To="0.78" Duration="{StaticResource MelloFieldAnimationDuration}" />
+                                        <DoubleAnimation Storyboard.TargetName="LabelScale" Storyboard.TargetProperty="ScaleY"
+                                                         To="0.78" Duration="{StaticResource MelloFieldAnimationDuration}" />
+                                        <DoubleAnimation Storyboard.TargetName="LabelTranslate" Storyboard.TargetProperty="Y"
+                                                         To="-16" Duration="{StaticResource MelloFieldAnimationDuration}"
+                                                         AccelerationRatio="0.15" DecelerationRatio="0.65" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="LabelScale" Storyboard.TargetProperty="ScaleX"
+                                                         To="1" Duration="{StaticResource MelloFieldAnimationDuration}" />
+                                        <DoubleAnimation Storyboard.TargetName="LabelScale" Storyboard.TargetProperty="ScaleY"
+                                                         To="1" Duration="{StaticResource MelloFieldAnimationDuration}" />
+                                        <DoubleAnimation Storyboard.TargetName="LabelTranslate" Storyboard.TargetProperty="Y"
+                                                         To="0" Duration="{StaticResource MelloFieldAnimationDuration}"
+                                                         AccelerationRatio="0.15" DecelerationRatio="0.65" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="LabelPlacement" Value="Left">
+                            <Setter TargetName="LabelColumn" Property="Width" Value="Auto" />
+                            <Setter TargetName="Chrome" Property="Grid.Column" Value="1" />
+                            <Setter TargetName="Chrome" Property="Grid.ColumnSpan" Value="1" />
+                            <Setter TargetName="SelectionPresenter" Property="Grid.Column" Value="1" />
+                            <Setter TargetName="SelectionPresenter" Property="Grid.ColumnSpan" Value="1" />
+                            <Setter TargetName="PART_EditableTextBox" Property="Grid.Column" Value="1" />
+                            <Setter TargetName="PART_EditableTextBox" Property="Grid.ColumnSpan" Value="1" />
+                            <Setter TargetName="DropDownToggle" Property="Grid.Column" Value="1" />
+                            <Setter TargetName="DropDownToggle" Property="Grid.ColumnSpan" Value="1" />
+                            <Setter TargetName="LabelPresenter" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="LeftLabelPresenter" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Chrome" Property="Opacity" Value="0.62" />
+                        </Trigger>
+                        <Trigger Property="Validation.HasError" Value="True">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="#B64E3B" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

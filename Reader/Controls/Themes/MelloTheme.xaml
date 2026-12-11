@@ -1,0 +1,186 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Shared semantic palette. Applications should consume these keys instead of literal colors. -->
+    <SolidColorBrush x:Key="MelloBackgroundBrush" Color="#F3E9DE" />
+    <SolidColorBrush x:Key="MelloSurfaceBrush" Color="#FFF9F2" />
+    <SolidColorBrush x:Key="MelloMutedSurfaceBrush" Color="#F8ECDF" />
+    <SolidColorBrush x:Key="MelloInputBrush" Color="#F4E2D1" />
+    <SolidColorBrush x:Key="MelloStatusBarBrush" Color="#E7CCB5" />
+    <SolidColorBrush x:Key="MelloBorderBrush" Color="#D8BEA6" />
+    <SolidColorBrush x:Key="MelloStrongBorderBrush" Color="#C7A184" />
+    <SolidColorBrush x:Key="MelloTextBrush" Color="#34251F" />
+    <SolidColorBrush x:Key="MelloLabelTextBrush" Color="#806657" />
+    <SolidColorBrush x:Key="MelloMutedTextBrush" Color="#9C8778" />
+    <SolidColorBrush x:Key="MelloGroupTitleBrush" Color="#6B4939" />
+    <SolidColorBrush x:Key="MelloAccentBrush" Color="#C9663D" />
+    <SolidColorBrush x:Key="MelloAccentDarkBrush" Color="#9F452D" />
+
+    <LinearGradientBrush x:Key="MelloPuffyOrangeGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFB15F" Offset="0" />
+        <GradientStop Color="#FF7A35" Offset="0.48" />
+        <GradientStop Color="#D94D22" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="MelloPuffyCreamGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFF8E8" Offset="0" />
+        <GradientStop Color="#FFD99E" Offset="0.62" />
+        <GradientStop Color="#E8A867" Offset="1" />
+    </LinearGradientBrush>
+
+    <Style x:Key="MelloTextBoxStyle" TargetType="TextBox">
+        <Setter Property="MinHeight" Value="38" />
+        <Setter Property="Padding" Value="11,7" />
+        <Setter Property="Background" Value="{StaticResource MelloInputBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource MelloTextBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource MelloBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="MelloComboBoxStyle" TargetType="ComboBox">
+        <Setter Property="MinHeight" Value="38" />
+        <Setter Property="Padding" Value="10,5" />
+        <Setter Property="Background" Value="{StaticResource MelloInputBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource MelloTextBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource MelloBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="MelloIconButtonStyle" TargetType="Button">
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="9" />
+        <Setter Property="Background" Value="{StaticResource MelloSurfaceBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource MelloAccentDarkBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource MelloBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="12" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{StaticResource MelloMutedSurfaceBrush}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource MelloAccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{StaticResource MelloInputBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MelloActionButtonStyle" TargetType="Button" BasedOn="{StaticResource MelloIconButtonStyle}">
+        <Setter Property="Width" Value="Auto" />
+        <Setter Property="Height" Value="38" />
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style x:Key="MelloMenuButtonStyle" TargetType="ToggleButton">
+        <Setter Property="Width" Value="60" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="Background" Value="{StaticResource MelloSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource MelloStrongBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="14" Padding="{TemplateBinding Padding}">
+                        <Grid>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{StaticResource MelloMutedSurfaceBrush}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource MelloAccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{StaticResource MelloInputBrush}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource MelloAccentDarkBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MelloStatusButtonStyle" TargetType="Button">
+        <Setter Property="Width" Value="60" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="Background" Value="{StaticResource MelloSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource MelloStrongBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="14" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{StaticResource MelloMutedSurfaceBrush}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource MelloAccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{StaticResource MelloInputBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MelloTabItemStyle" TargetType="TabItem">
+        <Setter Property="Foreground" Value="{StaticResource MelloLabelTextBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="18,9" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="TabChrome" Background="Transparent" CornerRadius="10,10,0,0"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="TabChrome" Property="Background" Value="{StaticResource MelloInputBrush}" />
+                            <Setter Property="Foreground" Value="{StaticResource MelloAccentDarkBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="TabChrome" Property="Background" Value="{StaticResource MelloMutedSurfaceBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MelloCheckBoxStyle" TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{StaticResource MelloTextBrush}" />
+        <Setter Property="Margin" Value="0,5" />
+    </Style>
+
+    <Style x:Key="MelloRadioButtonStyle" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource MelloTextBrush}" />
+        <Setter Property="Margin" Value="0,5" />
+    </Style>
+</ResourceDictionary>
